@@ -15,8 +15,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Linux covers the Python versions. Windows covers its own cache file handling
+        # on the oldest one.
+        os: [ubuntu-latest]
         python: ["3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python: "3.13"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
