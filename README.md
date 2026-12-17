@@ -405,7 +405,7 @@ uv run --no-sync pyright
 uv build
 ```
 
-The CI tests Windows and Linux with Python 3.13 and 3.14, including the Python
+The CI tests Linux with Python 3.13 and 3.14 and Windows with 3.13, including the Python
 client and MCP example. [Model maintenance](docs/models.md) documents the pinned schema and
 comparison generator. [The migration guide](docs/migration-0.9.md) describes
 compatibility changes in 0.9.
