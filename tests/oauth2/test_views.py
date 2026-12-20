@@ -1,6 +1,6 @@
 import unittest
 
-from spotifyify.oauth2.views import SpotifyScope
+from spotifyify import SpotifyScope
 
 
 class TestSpotifyScope(unittest.TestCase):
@@ -13,5 +13,8 @@ class TestSpotifyScope(unittest.TestCase):
         self.assertIsInstance(SpotifyScope.PLAYLIST_MODIFY_PUBLIC, str)
 
     def test_all_scopes_are_lowercase_hyphenated(self):
-        for scope in SpotifyScope:
-            self.assertRegex(str(scope), r"^[a-z-]+$")
+        scopes = [str(scope) for scope in SpotifyScope]
+
+        self.assertIn("user-library-read", scopes)
+        for scope in scopes:
+            self.assertRegex(scope, r"^[a-z-]+$")

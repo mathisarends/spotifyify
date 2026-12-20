@@ -2,7 +2,7 @@ import unittest
 
 from pydantic import BaseModel
 
-from spotifyify.http.serialization import QueryParams, dump_params, dump_payload
+from spotifyify.http import QueryParams, dump_params, dump_payload
 
 
 class TestDumpParams(unittest.TestCase):

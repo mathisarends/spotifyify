@@ -1,15 +1,21 @@
 import unittest
 from unittest.mock import AsyncMock
 
-from spotifyify.config import ApiMode
-from spotifyify.namespaces.artists import Artists
-from spotifyify.schemas import Artist, PagingArtist, PagingArtistDiscographyAlbum, Track
+from spotifyify import (
+    ApiMode,
+    Artist,
+    PagingArtist,
+    PagingArtistDiscographyAlbum,
+    SpotifyAPIClient,
+    Track,
+)
+from spotifyify.namespaces import Artists
 from tests.conftest import artist, paging, track
 
 
 class TestArtists(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.http = AsyncMock()
+        self.http = AsyncMock(spec=SpotifyAPIClient)
         self.http.api_mode = ApiMode.EXTENDED
         self.http.concurrency = 8
         self.artists = Artists(self.http)
@@ -57,6 +63,7 @@ class TestArtists(unittest.IsolatedAsyncioTestCase):
 
     async def test_related(self):
         self.http.get.return_value = {"artists": [artist(id="r1", name="Related")]}
-        result = await self.artists.related("x")
+        with self.assertWarns(DeprecationWarning):
+            result = await self.artists.related("x")
         self.assertEqual(len(result), 1)
         self.assertIsInstance(result[0], Artist)

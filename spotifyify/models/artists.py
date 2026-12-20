@@ -1,15 +1,18 @@
-"""Spotify artists response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .common import ArtistObjectType, ExternalUrl, Followers, Image
+    from spotifyify.models.primitives import (
+        ArtistObjectType,
+        ExternalUrl,
+        Followers,
+        Image,
+    )
 
 
 class Artist(SpotifyModel):

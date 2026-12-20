@@ -1,15 +1,14 @@
 import unittest
 from unittest.mock import AsyncMock
 
-from spotifyify.config import ApiMode
-from spotifyify.namespaces.tracks import Tracks
-from spotifyify.schemas import PagingTrack, Track
+from spotifyify import ApiMode, PagingTrack, SpotifyAPIClient, Track
+from spotifyify.namespaces import Tracks
 from tests.conftest import paging, track
 
 
 class TestTracks(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.http = AsyncMock()
+        self.http = AsyncMock(spec=SpotifyAPIClient)
         self.http.api_mode = ApiMode.EXTENDED
         self.http.concurrency = 8
         self.tracks = Tracks(self.http)

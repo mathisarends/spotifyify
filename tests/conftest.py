@@ -4,7 +4,6 @@ from __future__ import annotations
 
 
 def paging(**overrides) -> dict:
-    """Minimal valid PagingObject dict."""
     base = {
         "href": "https://api.spotify.com/v1/test",
         "items": [],
@@ -19,7 +18,6 @@ def paging(**overrides) -> dict:
 
 
 def cursor_paging(**overrides) -> dict:
-    """Minimal valid CursorPagingObject dict."""
     base = {
         "href": "https://api.spotify.com/v1/test",
         "items": [],
@@ -33,14 +31,12 @@ def cursor_paging(**overrides) -> dict:
 
 
 def track(**overrides) -> dict:
-    """Minimal valid TrackObject dict (only `type` is required)."""
     base = {"type": "track"}
     base.update(overrides)
     return base
 
 
 def album(**overrides) -> dict:
-    """Minimal valid AlbumObject dict."""
     base = {
         "album_type": "album",
         "total_tracks": 0,
@@ -67,7 +63,6 @@ def album(**overrides) -> dict:
 
 
 def artist(**overrides) -> dict:
-    """Minimal valid ArtistObject dict."""
     base = {
         "external_urls": {},
         "href": "",
@@ -81,7 +76,6 @@ def artist(**overrides) -> dict:
 
 
 def episode(**overrides) -> dict:
-    """Minimal valid EpisodeObject dict."""
     base = {
         "audio_preview_url": "",
         "description": "desc",
@@ -107,7 +101,6 @@ def episode(**overrides) -> dict:
 
 
 def simplified_show(**overrides) -> dict:
-    """Minimal valid SimplifiedShowObject dict."""
     base = {
         "available_markets": [],
         "copyrights": [],
@@ -132,7 +125,6 @@ def simplified_show(**overrides) -> dict:
 
 
 def show(**overrides) -> dict:
-    """Minimal valid ShowObject dict (extends SimplifiedShow + episodes)."""
     base = simplified_show()
     base["episodes"] = paging()
     base.update(overrides)
@@ -140,7 +132,6 @@ def show(**overrides) -> dict:
 
 
 def playlist(**overrides) -> dict:
-    """Minimal valid PlaylistObject dict."""
     base = {
         "collaborative": False,
         "description": "",

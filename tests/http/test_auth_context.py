@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 
-from spotifyify.spotifyify import Spotifyify
+from spotifyify import Spotifyify
 
 
 class TestAuthContext(unittest.IsolatedAsyncioTestCase):

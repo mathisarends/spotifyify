@@ -1,19 +1,17 @@
-"""Spotify playlists response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 from pydantic import AwareDatetime, Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .common import ExternalUrl, Image
-    from .episodes import Episode
-    from .paging import PagingPlaylistItem
-    from .tracks import Track
-    from .users import PlaylistOwner, PlaylistUser
+    from spotifyify.models.episodes import Episode
+    from spotifyify.models.paging import PagingPlaylistItem
+    from spotifyify.models.primitives import ExternalUrl, Image
+    from spotifyify.models.tracks import Track
+    from spotifyify.models.users import PlaylistOwner, PlaylistUser
 
 
 class PlaylistItemsRef(SpotifyModel):
@@ -154,16 +152,12 @@ class Playlist(SpotifyModel):
 
 
 class PlaylistItemProjection(SpotifyModel):
-    """Selected item fields; no discriminator is required for partial responses."""
-
     _legacy_aliases = {"track": "item"}
     item: dict[str, Any] | None = None
     added_at: AwareDatetime | None = None
 
 
 class PlaylistProjection(SpotifyModel):
-    """A field-filtered playlist page whose paging metadata may be omitted."""
-
     items: list[PlaylistItemProjection] | None = None
     href: str | None = None
     limit: int | None = None

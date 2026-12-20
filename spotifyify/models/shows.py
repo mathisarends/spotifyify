@@ -1,16 +1,19 @@
-"""Spotify shows response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from pydantic import AwareDatetime, Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .common import Copyright, ExternalUrl, Image, ShowObjectType
-    from .paging import PagingSimplifiedEpisode
+    from spotifyify.models.paging import PagingSimplifiedEpisode
+    from spotifyify.models.primitives import (
+        Copyright,
+        ExternalUrl,
+        Image,
+        ShowObjectType,
+    )
 
 
 class ShowBase(SpotifyModel):

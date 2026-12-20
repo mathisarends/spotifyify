@@ -17,9 +17,7 @@ For a future version, update `pyproject.toml` and run `uv lock` before validatio
 
 ```bash
 uv sync --frozen --group dev --group schema --group examples
-uv run --no-sync ruff check spotifyify tests examples tools
-uv run --no-sync ruff format --check spotifyify tests examples tools
-uv run --no-sync pyright
+uv run --no-sync prek run --all-files
 uv run --no-sync python tools/generate_models.py --verify-only
 uv run --no-sync pytest -q
 uv build --out-dir dist/release-0.9.0

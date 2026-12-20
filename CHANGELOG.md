@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A closed `SpotifyAPIClient` raises `SpotifyClientClosedError`. It subclasses
+  both `SpotifyError` and `RuntimeError`, so existing `except RuntimeError`
+  handlers keep working.
+- `artists.related()` emits a `DeprecationWarning` through `warnings.deprecated`
+  instead of printing to stderr.
+- `playlists.iter_items()` accepts `market` and `additional_types`,
+  `player.iter_recently_played()` accepts `after` and `before`, and
+  `users.iter_following()` accepts `type` and `after` as declared keywords.
+  Other keywords raise `TypeError`; use `playlists.items(fields=...)` for
+  field projections.
+- `RetryPolicy` names the invalid argument when a backoff, wait or jitter value
+  is negative or not finite.
+
+### Added
+
+- `spotifyify.oauth2` exports `capture_local_code`, `parse_callback_url` and
+  `TokenInfo`. The `spotifyify.oauth2.callback` import path still works.
+
+### Internal
+
+- `spotifyify.http.HttpTransport` takes `timeout_seconds` and sends one
+  `HttpRequest` value. Resource namespaces receive the `SpotifyAPIClient`.
+- `spotifyify.utils` moved into `spotifyify.validation`, and
+  `spotifyify.models.common` is now `spotifyify.models.primitives`. Unused
+  batching helpers were removed. Public imports from `spotifyify`,
+  `spotifyify.models` and `spotifyify.schemas` are unchanged.
+- [Smelt](https://github.com/mathisarends/smelt) 0.30.0 enforces the layers,
+  package APIs and conventions in `smelt.yml`, extending the shared house policy.
+  prek runs Ruff, Pyright and Smelt from `uv.lock` in the commit hook and in CI.
+
 ## 0.9.0 (2026-11-03)
 
 ### Breaking changes

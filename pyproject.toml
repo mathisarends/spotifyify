@@ -18,17 +18,22 @@ Changelog = "https://github.com/mathisarends/spotifyify/blob/main/CHANGELOG.md"
 [dependency-groups]
 schema = ["datamodel-code-generator==0.88.0"]
 dev = [
+    "house-policy",
     "pytest>=8.4.1,<9",
     "pytest-asyncio>=1.1.0,<2",
     "pytest-mock>=3.14.1,<4",
     "pytest-cov>=6.2.1,<7",
     "ruff==0.14.13",
-    "pre-commit>=4.3.0",
+    "prek>=0.6.1,<0.7",
     "pyright>=1.1.414",
+    "smelt-cli==0.30.0",
 ]
 examples = [
     "mcp>=2,<3",
 ]
+
+[tool.uv.sources]
+house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.30.0", subdirectory = "policies" }
 
 [build-system]
 requires = ["setuptools>=75.0"]
@@ -52,4 +57,7 @@ spotifyify = ["py.typed"]
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"

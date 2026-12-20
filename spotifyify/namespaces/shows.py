@@ -1,16 +1,16 @@
 from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
-from spotifyify.http.response import validate_model
-from spotifyify.namespaces.base import Resource
-from spotifyify.pagination import iter_offset_items
-from spotifyify.schemas import (
+from spotifyify.http import validate_model
+from spotifyify.models import (
     PagingSimplifiedEpisode,
     PagingSimplifiedShow,
     Show,
     SimplifiedEpisode,
     SimplifiedShow,
 )
+from spotifyify.namespaces.base import Resource
+from spotifyify.pagination import iter_offset_items
 from spotifyify.validation import market as validate_market
 from spotifyify.validation import page as validate_page
 from spotifyify.validation import spotify_id as validate_id
@@ -22,11 +22,13 @@ class Shows(Resource):
     ) -> PagingSimplifiedShow:
         validate_page(limit, offset)
         market = validate_market(market)
-        return validate_model(
-            PagingSimplifiedShow,
-            await self._search(
-                "show", query, limit=limit, offset=offset, market=market
-            ),
+        return await self._search(
+            "show",
+            query,
+            limit=limit,
+            offset=offset,
+            market=market,
+            model=PagingSimplifiedShow,
         )
 
     find = search
@@ -44,10 +46,9 @@ class Shows(Resource):
     async def get_many(
         self, show_ids: Iterable[str], *, market: str | None = None
     ) -> list[SimplifiedShow | None]:
-        """Fetch any number of IDs, preserving order and missing positions."""
         market = validate_market(market)
         return await self._get_many(
-            "shows", show_ids, SimplifiedShow, 50, market=market
+            "shows", show_ids, SimplifiedShow, batch_size=50, market=market
         )
 
     async def episodes(
@@ -72,7 +73,6 @@ class Shows(Resource):
     async def iter_search(
         self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SimplifiedShow]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.search, limit=limit, offset=offset, query=query, **kwargs
         ):
@@ -81,7 +81,6 @@ class Shows(Resource):
     async def iter_episodes(
         self, show_id: str, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SimplifiedEpisode | None]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.episodes, limit=limit, offset=offset, show_id=show_id, **kwargs
         ):

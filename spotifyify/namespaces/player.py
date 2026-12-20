@@ -2,16 +2,16 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from spotifyify.client import SpotifyAPIClient
-from spotifyify.http.response import list_response, validate_model
-from spotifyify.pagination import iter_cursor_items
-from spotifyify.schemas import (
+from spotifyify.http import list_response, validate_model
+from spotifyify.models import (
     CursorPagingPlayHistory,
     Device,
     PlaybackState,
     PlayerQueue,
     PlayHistory,
 )
-from spotifyify.utils import coalesce_items
+from spotifyify.pagination import iter_cursor_items
+from spotifyify.validation import coalesce_items
 from spotifyify.validation import integer as validate_integer
 from spotifyify.validation import market as validate_market
 from spotifyify.validation import page as validate_page
@@ -182,9 +182,12 @@ class Player:
         return validate_model(CursorPagingPlayHistory, data)
 
     async def iter_recently_played(
-        self, *, limit: int = 50, **kwargs: Any
+        self, *, limit: int = 50, after: int | None = None, before: int | None = None
     ) -> AsyncIterator[PlayHistory]:
         async for item in iter_cursor_items(
-            self.recently_played, limit=limit, numeric=True, **kwargs
+            self.recently_played,
+            limit=limit,
+            numeric=True,
+            filters={"after": after, "before": before},
         ):
             yield item

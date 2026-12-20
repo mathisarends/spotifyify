@@ -1,18 +1,16 @@
-"""Spotify tracks response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import AwareDatetime, Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .albums import SimplifiedAlbum
-    from .artists import SimplifiedArtist
-    from .common import ExternalId, ExternalUrl, TrackRestriction
-    from .player import Context
+    from spotifyify.models.albums import SimplifiedAlbum
+    from spotifyify.models.artists import SimplifiedArtist
+    from spotifyify.models.player import Context
+    from spotifyify.models.primitives import ExternalId, ExternalUrl, TrackRestriction
 
 
 class LinkedTrack(SpotifyModel):
@@ -166,6 +164,7 @@ class Track(SpotifyModel):
         None,
         description="The number of the track. If an album has several discs, the track number is the number on the specified disc.\n",
     )
+    # smelt: ignore-next[modeling/prefer-str-enum-discriminator] -- the wire value "track" is the public field value
     type: Literal["track"] = Field(..., description='The object type: "track".\n')
     uri: str | None = Field(
         None,

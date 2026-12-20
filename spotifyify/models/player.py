@@ -1,17 +1,15 @@
-"""Spotify player response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from pydantic import Field, RootModel
 
-from .base import SpotifyModel
-from .episodes import Episode
-from .tracks import Track
+from spotifyify.models.base import SpotifyModel
+from spotifyify.models.episodes import Episode
+from spotifyify.models.tracks import Track
 
 if TYPE_CHECKING:
-    from .common import ExternalUrl, VolumePercent
+    from spotifyify.models.primitives import ExternalUrl, VolumePercent
 
 
 class Disallows(SpotifyModel):

@@ -11,8 +11,9 @@ from spotifyify.exceptions import (
 )
 from spotifyify.http.retry_policy import parse_retry_after
 
-JsonResponse = dict[str, Any] | list[Any] | None
 logger = logging.getLogger(__name__)
+
+JsonResponse = dict[str, Any] | list[Any] | None
 
 
 def parse_response(
@@ -65,6 +66,15 @@ def parse_response(
         ) from exc
 
 
+def validate_response_model(
+    parsed: JsonResponse,
+    response_model: type[BaseModel] | None,
+) -> Any:
+    if response_model is None:
+        return parsed
+    return validate_model(response_model, parsed)
+
+
 def validate_model[T: BaseModel](model: type[T], data: Any) -> T:
     try:
         return model.model_validate(data)
@@ -78,12 +88,6 @@ def validate_model[T: BaseModel](model: type[T], data: Any) -> T:
         ) from exc
 
 
-def object_response(data: Any) -> dict[str, Any]:
-    if not isinstance(data, dict):
-        raise SpotifyResponseError("Expected an object response")
-    return data
-
-
 def list_response(data: Any, key: str | None = None) -> list[Any]:
     if key is not None:
         data = object_response(data).get(key)
@@ -94,10 +98,7 @@ def list_response(data: Any, key: str | None = None) -> list[Any]:
     return data
 
 
-def validate_response_model(
-    parsed: JsonResponse,
-    response_model: type[BaseModel] | None,
-) -> Any:
-    if response_model is None:
-        return parsed
-    return validate_model(response_model, parsed)
+def object_response(data: Any) -> dict[str, Any]:
+    if not isinstance(data, dict):
+        raise SpotifyResponseError("Expected an object response")
+    return data

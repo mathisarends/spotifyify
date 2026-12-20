@@ -3,8 +3,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class SpotifyCredentials(BaseSettings):
-    """Environment-backed credentials used by the async Spotify client."""
-
     model_config = SettingsConfigDict(
         env_file=".env", extra="ignore", populate_by_name=True
     )

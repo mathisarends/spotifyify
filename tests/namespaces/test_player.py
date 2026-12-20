@@ -1,20 +1,21 @@
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 
-from spotifyify.config import ApiMode
-from spotifyify.namespaces.player import Player
-from spotifyify.schemas import (
+from spotifyify import (
+    ApiMode,
     CursorPagingPlayHistory,
     Device,
     PlaybackState,
     PlayerQueue,
+    SpotifyAPIClient,
 )
+from spotifyify.namespaces import Player
 from tests.conftest import cursor_paging
 
 
 class TestPlayer(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.http = AsyncMock()
+        self.http = AsyncMock(spec=SpotifyAPIClient)
         self.http.api_mode = ApiMode.EXTENDED
         self.http.concurrency = 8
         self.player = Player(self.http)
@@ -40,10 +41,15 @@ class TestPlayer(unittest.IsolatedAsyncioTestCase):
     async def test_play(self):
         self.http.put.return_value = None
         await self.player.play(context_uri="spotify:album:abc", device_id="d1")
-        self.http.put.assert_called_once_with(
-            "/me/player/play",
-            params={"device_id": "d1"},
-            payload={"context_uri": "spotify:album:abc"},
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [
+                call(
+                    "/me/player/play",
+                    params={"device_id": "d1"},
+                    payload={"context_uri": "spotify:album:abc"},
+                )
+            ],
         )
 
     async def test_play_with_uris(self):
@@ -58,44 +64,54 @@ class TestPlayer(unittest.IsolatedAsyncioTestCase):
     async def test_pause(self):
         self.http.put.return_value = None
         await self.player.pause()
-        self.http.put.assert_called_once_with("/me/player/pause", params=None)
+        self.assertEqual(
+            self.http.put.await_args_list, [call("/me/player/pause", params=None)]
+        )
 
     async def test_skip(self):
         self.http.post.return_value = None
         await self.player.skip()
-        self.http.post.assert_called_once_with("/me/player/next", params=None)
+        self.assertEqual(
+            self.http.post.await_args_list, [call("/me/player/next", params=None)]
+        )
 
     async def test_previous(self):
         self.http.post.return_value = None
         await self.player.previous()
-        self.http.post.assert_called_once_with("/me/player/previous", params=None)
+        self.assertEqual(
+            self.http.post.await_args_list, [call("/me/player/previous", params=None)]
+        )
 
     async def test_seek(self):
         self.http.put.return_value = None
         await self.player.seek(30000)
-        self.http.put.assert_called_once_with(
-            "/me/player/seek", params={"position_ms": 30000}
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/me/player/seek", params={"position_ms": 30000})],
         )
 
     async def test_repeat(self):
         self.http.put.return_value = None
         await self.player.repeat("track")
-        self.http.put.assert_called_once_with(
-            "/me/player/repeat", params={"state": "track"}
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/me/player/repeat", params={"state": "track"})],
         )
 
     async def test_shuffle(self):
         self.http.put.return_value = None
         await self.player.shuffle(True)
-        self.http.put.assert_called_once_with(
-            "/me/player/shuffle", params={"state": True}
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/me/player/shuffle", params={"state": True})],
         )
 
     async def test_volume(self):
         self.http.put.return_value = None
         await self.player.volume(75)
-        self.http.put.assert_called_once_with(
-            "/me/player/volume", params={"volume_percent": 75}
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/me/player/volume", params={"volume_percent": 75})],
         )
 
     async def test_queue(self):
@@ -106,16 +122,17 @@ class TestPlayer(unittest.IsolatedAsyncioTestCase):
     async def test_add_to_queue(self):
         self.http.post.return_value = None
         await self.player.add_to_queue("spotify:track:abc")
-        self.http.post.assert_called_once_with(
-            "/me/player/queue", params={"uri": "spotify:track:abc"}
+        self.assertEqual(
+            self.http.post.await_args_list,
+            [call("/me/player/queue", params={"uri": "spotify:track:abc"})],
         )
 
     async def test_transfer(self):
         self.http.put.return_value = None
         await self.player.transfer("d1", play=True)
-        self.http.put.assert_called_once_with(
-            "/me/player",
-            payload={"device_ids": ["d1"], "play": True},
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/me/player", payload={"device_ids": ["d1"], "play": True})],
         )
 
     async def test_devices(self):

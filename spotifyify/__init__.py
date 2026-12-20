@@ -1,13 +1,14 @@
 import logging
 
-from .auth import AccessTokenProvider
-from .client import SpotifyAPIClient
-from .config import ApiMode
-from .credentials import SpotifyCredentials
-from .exceptions import (
+from spotifyify.auth import AccessTokenProvider
+from spotifyify.client import SpotifyAPIClient
+from spotifyify.config import ApiMode
+from spotifyify.credentials import SpotifyCredentials
+from spotifyify.exceptions import (
     SpotifyAPIError,
     SpotifyAuthError,
     SpotifyBatchError,
+    SpotifyClientClosedError,
     SpotifyError,
     SpotifyifyError,
     SpotifyRateLimitError,
@@ -15,9 +16,8 @@ from .exceptions import (
     SpotifyTransportError,
     SpotifyUnsupportedOperation,
 )
-from .http import OnRetryHook, RetryEvent, RetryPolicy
-from .oauth2 import SpotifyScope
-from .schemas import (
+from spotifyify.http import OnRetryHook, RetryEvent, RetryPolicy
+from spotifyify.models import (
     Album,
     Artist,
     ArtistDiscographyAlbum,
@@ -32,7 +32,6 @@ from .schemas import (
     ExternalUrl,
     Followers,
     Image,
-    # Paging bases
     Paging,
     PagingArtist,
     PagingArtistDiscographyAlbum,
@@ -47,11 +46,9 @@ from .schemas import (
     PagingSimplifiedEpisode,
     PagingSimplifiedShow,
     PagingSimplifiedTrack,
-    # Typed paging
     PagingTrack,
     PlaybackState,
     PlayerQueue,
-    # Compound models
     PlayHistory,
     Playlist,
     PlaylistItem,
@@ -61,7 +58,6 @@ from .schemas import (
     SavedAlbum,
     SavedEpisode,
     SavedShow,
-    # Saved-item wrappers
     SavedTrack,
     Show,
     SimplifiedAlbum,
@@ -69,17 +65,15 @@ from .schemas import (
     SimplifiedEpisode,
     SimplifiedPlaylist,
     SimplifiedShow,
-    # Simplified models
     SimplifiedTrack,
-    # Core models
     Track,
     User,
 )
-from .spotify import SpotifyClient
-from .spotifyify import Spotifyify
+from spotifyify.oauth2 import SpotifyScope
+from spotifyify.spotify import SpotifyClient
+from spotifyify.spotifyify import Spotifyify
 
 __all__ = [
-    # Client & config
     "Spotifyify",
     "SpotifyClient",
     "SpotifyAPIClient",
@@ -99,7 +93,7 @@ __all__ = [
     "SpotifyTransportError",
     "SpotifyUnsupportedOperation",
     "SpotifyBatchError",
-    # Core models
+    "SpotifyClientClosedError",
     "Track",
     "Album",
     "Artist",
@@ -121,7 +115,6 @@ __all__ = [
     "PlaylistItem",
     "PagingPlaylistItem",
     "PlaylistProjection",
-    # Simplified models
     "SimplifiedTrack",
     "SimplifiedAlbum",
     "SimplifiedArtist",
@@ -129,17 +122,13 @@ __all__ = [
     "SimplifiedEpisode",
     "SimplifiedShow",
     "ArtistDiscographyAlbum",
-    # Saved-item wrappers
     "SavedTrack",
     "SavedAlbum",
     "SavedShow",
     "SavedEpisode",
-    # Compound models
     "PlayHistory",
-    # Paging bases
     "Paging",
     "CursorPaging",
-    # Typed paging
     "PagingTrack",
     "PagingArtist",
     "PagingPlaylist",

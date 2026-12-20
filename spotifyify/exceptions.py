@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 
 class SpotifyError(Exception):
-    """Base exception for all spotifyify errors."""
+    pass
 
 
 class SpotifyAPIError(SpotifyError):
@@ -11,7 +11,7 @@ class SpotifyAPIError(SpotifyError):
     ) -> None:
         self.status_code = status_code
         self.message = message
-        self.details = details or {}
+        self.details = details if details is not None else {}
         super().__init__(f"{status_code}: {message}")
 
 
@@ -39,20 +39,22 @@ class SpotifyAuthError(SpotifyError):
 
 
 class SpotifyTransportError(SpotifyError):
-    """The request could not be completed at the HTTP transport layer."""
+    pass
 
 
 class SpotifyResponseError(SpotifyError):
-    """A successful HTTP response did not match the expected API contract."""
+    pass
 
 
 class SpotifyUnsupportedOperation(SpotifyError):
-    """An operation is unavailable in the selected Spotify API mode."""
+    pass
+
+
+class SpotifyClientClosedError(SpotifyError, RuntimeError):
+    pass
 
 
 class SpotifyBatchError(SpotifyError):
-    """A multi-request mutation failed after some inputs were processed."""
-
     def __init__(
         self,
         operation: str,
@@ -70,4 +72,6 @@ class SpotifyBatchError(SpotifyError):
         )
 
 
-SpotifyifyError = SpotifyError
+SpotifyifyError = (
+    SpotifyError  # smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
+)

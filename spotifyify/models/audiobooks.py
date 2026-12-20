@@ -1,15 +1,15 @@
-"""Spotify audiobooks response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .common import (
+    from spotifyify.models.episodes import ResumePoint
+    from spotifyify.models.paging import PagingSimplifiedChapter
+    from spotifyify.models.primitives import (
         AudiobookObjectType,
         ChapterObjectType,
         Copyright,
@@ -17,8 +17,6 @@ if TYPE_CHECKING:
         Image,
         ReleaseDatePrecision,
     )
-    from .episodes import ResumePoint
-    from .paging import PagingSimplifiedChapter
 
 
 class ChapterRestriction(SpotifyModel):

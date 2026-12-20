@@ -57,27 +57,15 @@ class RetryPolicy:
         jitter: float = 0.0,
     ) -> None:
         integer("max_retries", max_retries)
-        if not math.isfinite(backoff_seconds) or backoff_seconds < 0:
-            raise ValueError("backoff_seconds must be greater than or equal to 0")
         self.max_retries = max_retries
-        self.backoff_seconds = backoff_seconds
-        if any(
-            not math.isfinite(value) or value < 0
-            for value in (max_backoff_seconds, max_wait_seconds, jitter)
-        ):
-            raise ValueError("Retry limits and jitter must be finite and nonnegative")
-        self.max_backoff_seconds = max_backoff_seconds
-        self.max_wait_seconds = max_wait_seconds
-        self.jitter = jitter
-
-    def should_retry(
-        self, method: HttpMethod, status_code: int, *, retry_safe: bool | None = None
-    ) -> bool:
-        if status_code == 429:
-            return True
-        return (
-            method in _IDEMPOTENT_METHODS if retry_safe is None else retry_safe
-        ) and status_code in _RETRYABLE_SERVER_ERROR_STATUS_CODES
+        self.backoff_seconds = _finite_nonnegative("backoff_seconds", backoff_seconds)
+        self.max_backoff_seconds = _finite_nonnegative(
+            "max_backoff_seconds", max_backoff_seconds
+        )
+        self.max_wait_seconds = _finite_nonnegative(
+            "max_wait_seconds", max_wait_seconds
+        )
+        self.jitter = _finite_nonnegative("jitter", jitter)
 
     def next_retry(
         self,
@@ -103,6 +91,15 @@ class RetryPolicy:
             delay_seconds=delay,
         )
 
+    def should_retry(
+        self, method: HttpMethod, status_code: int, *, retry_safe: bool | None = None
+    ) -> bool:
+        if status_code == 429:
+            return True
+        return (
+            method in _IDEMPOTENT_METHODS if retry_safe is None else retry_safe
+        ) and status_code in _RETRYABLE_SERVER_ERROR_STATUS_CODES
+
     def retry_delay(self, attempt: int, *, retry_after: str | None = None) -> float:
         if (seconds := parse_retry_after(retry_after)) is not None:
             return seconds
@@ -112,3 +109,9 @@ class RetryPolicy:
         return min(
             self.max_backoff_seconds, base + random.uniform(0, base * self.jitter)
         )
+
+
+def _finite_nonnegative(name: str, value: float) -> float:
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"{name} must be finite and greater than or equal to 0")
+    return value

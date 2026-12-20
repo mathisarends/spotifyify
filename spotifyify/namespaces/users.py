@@ -1,14 +1,13 @@
 from collections.abc import AsyncIterator, Iterable
-from typing import Any
 
 from spotifyify.batching import chunks
 from spotifyify.config import ApiMode
 from spotifyify.exceptions import SpotifyResponseError
-from spotifyify.http.response import list_response, object_response, validate_model
+from spotifyify.http import list_response, object_response, validate_model
+from spotifyify.models import Artist, CursorPagingSimplifiedArtist, PublicUser, User
 from spotifyify.namespaces.base import Resource
 from spotifyify.pagination import iter_cursor_items
-from spotifyify.schemas import Artist, CursorPagingSimplifiedArtist, PublicUser, User
-from spotifyify.utils import coalesce_items
+from spotifyify.validation import coalesce_items
 from spotifyify.validation import page as validate_page
 from spotifyify.validation import spotify_id as validate_id
 
@@ -73,12 +72,11 @@ class Users(Resource):
             return await self._library_check(type, values)
         result: list[bool] = []
         for batch in chunks(values, 50):
-            data = list_response(
-                await self._http.get(
-                    "/me/following/contains",
-                    params={"type": type, "ids": ",".join(batch)},
-                )
+            response = await self._http.get(
+                "/me/following/contains",
+                params={"type": type, "ids": ",".join(batch)},
             )
+            data = list_response(response)
             if len(data) != len(batch) or any(
                 not isinstance(value, bool) for value in data
             ):
@@ -89,9 +87,12 @@ class Users(Resource):
         return result
 
     async def iter_following(
-        self, *, limit: int = 50, **kwargs: Any
+        self, *, type: str = "artist", limit: int = 50, after: str | None = None
     ) -> AsyncIterator[Artist]:
         async for item in iter_cursor_items(
-            self.following, limit=limit, numeric=False, **kwargs
+            self.following,
+            limit=limit,
+            numeric=False,
+            filters={"type": type, "after": after},
         ):
             yield item

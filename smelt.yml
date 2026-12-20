@@ -1,0 +1,288 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.30.0/smelt.schema.json
+version: 4
+extends: [pkg:house_policy/base.yml]
+
+project:
+  source_roots: [.]
+  root_packages: [spotifyify]
+  test_roots: [tests]
+  exclude:
+    build/**: Local build and release smoke-test output.
+    dist/**: Built distributions.
+    examples/**: Examples are consumer applications outside the library architecture.
+    tools/**: Maintainer scripts that verify the pinned schema; they are not shipped.
+
+architecture:
+  import_graph:
+    cycles: [modules]
+  importers:
+    httpx2:
+      only: [spotifyify.http.transport, spotifyify.http.response, spotifyify.http.retry_event, spotifyify.client, spotifyify.oauth2.oauth2, spotifyify.spotify]
+      reason: HTTP is confined to the transport, the API client, the OAuth token client and the public constructor that accepts a transport.
+  packages:
+    library:
+      match: spotifyify
+      public: ['.', cache_handler, client, http, models, namespaces, oauth2, schemas, spotifyify]
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
+    http:
+      match: spotifyify.http
+      public: ['.']
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
+    models:
+      match: spotifyify.models
+      public: ['.']
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
+    namespaces:
+      match: spotifyify.namespaces
+      public: ['.']
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
+    oauth2:
+      match: spotifyify.oauth2
+      public: ['.']
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored
+  default_third_party: deny
+  layers:
+    errors:
+      modules: [spotifyify.exceptions]
+      may_depend_on: []
+    foundation:
+      modules: [spotifyify.auth, spotifyify.batching, spotifyify.config, spotifyify.validation]
+      may_depend_on: [errors]
+    models:
+      modules: [spotifyify.models]
+      may_depend_on: []
+      third_party: {allow: [pydantic]}
+    settings:
+      modules: [spotifyify.cache_handler, spotifyify.credentials]
+      may_depend_on: [errors]
+      third_party: {allow: [pydantic, pydantic_settings]}
+    http:
+      modules: [spotifyify.http]
+      may_depend_on: [errors, foundation]
+      third_party: {allow: [httpx2, pydantic]}
+    api_client:
+      modules: [spotifyify.client]
+      may_depend_on: [errors, foundation, http]
+      third_party: {allow: [httpx2, pydantic]}
+    oauth2:
+      modules: [spotifyify.oauth2]
+      may_depend_on: [errors, foundation, settings, http]
+      third_party: {allow: [httpx2, pydantic]}
+    resources:
+      modules: [spotifyify.namespaces, spotifyify.pagination]
+      may_depend_on: [errors, foundation, models, http, api_client]
+      third_party: {allow: [pydantic]}
+    client:
+      modules: [spotifyify.spotify]
+      may_depend_on: [errors, foundation, settings, http, api_client, oauth2, resources]
+      third_party: {allow: [httpx2]}
+    compat:
+      modules: [spotifyify.schemas, spotifyify.spotifyify]
+      may_depend_on: [models, client]
+    api:
+      modules: [spotifyify]
+      may_depend_on: [errors, foundation, models, settings, http, api_client, oauth2, client, compat]
+
+tests:
+  layout: mirror
+  mirror_suffixes: true
+  mirror_exclude: [tests/test_mcp_example.py]
+
+style:
+  dataclass_options: [frozen, slots]
+  errors: {base: spotifyify.exceptions.SpotifyError, allow: [TypeError, ValueError]}
+  file_naming: {yaml_extension: yml}
+  forbidden_class_affixes: [Base, Abstract, Impl]
+  forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff]
+  future_annotations: when-needed
+  imports: {style: absolute}
+  module_logger_name: logger
+  ordering: {constants_first: true}
+  private_modules: forbid
+  reexports: all
+  str_enum_values: explicit
+  type_dispatch: {style: match, min_branches: 2}
+
+overrides:
+  http-wire-format:
+    match: spotifyify.http
+    rules:
+      typing/untyped-dict-field: off
+      typing/untyped-dict-return: off
+  response-models:
+    match: spotifyify.models
+    rules:
+      typing/untyped-dict-field: off
+      typing/untyped-dict-return: off
+  resource-requests:
+    match: spotifyify.namespaces
+    rules:
+      typing/untyped-dict-field: off
+      typing/untyped-dict-return: off
+  oauth-token-responses:
+    match: spotifyify.oauth2
+    rules:
+      typing/untyped-dict-field: off
+      typing/untyped-dict-return: off
+
+ignore:
+  - rule: typing/untyped-dict-return
+    paths: [spotifyify/cache_handler.py]
+    reason: >-
+      CacheHandler is the public contract for custom token caches since 0.9; it
+      exchanges the JSON token record that the cache file stores.
+  - rule: architecture/import-cycle
+    paths: [spotifyify/models/**]
+    reason: >-
+      Spotify resources reference each other: albums list their tracks and tracks
+      name their album. The models import each other only for type checking and
+      spotifyify.models resolves the references with model_rebuild.
+  - rule: modeling/forbidden-class-affix
+    paths: [spotifyify/models/**]
+    reason: AlbumBase, ShowBase and the other base models keep the component names of Spotify's OpenAPI schema.
+  - rule: modeling/implicit-duration-unit
+    paths: [spotifyify/models/**]
+    reason: Response fields keep Spotify's wire names, such as duration in audio analysis.
+  - rule: pydantic/forbidden-settings-default
+    paths: [spotifyify/credentials.py]
+    reason: >-
+      Every credential is optional on purpose: each authorization flow needs a
+      different subset, and SpotifyOAuth names the missing one when a flow needs it.
+  - rule: modeling/prefer-error-name
+    paths: [spotifyify/exceptions.py]
+    reason: spotifyify.exceptions is a published import path.
+  - rule: api/reexport-only-module
+    paths: [spotifyify/schemas.py]
+    reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
+  - rule: api/misplaced-dunder-all
+    paths: [spotifyify/schemas.py, spotifyify/spotifyify.py]
+    reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
+
+rules:
+  api/deep-reexport: error
+  api/excess-package-import-paths: error
+  api/foreign-reexport: error
+  api/misplaced-dunder-all: error
+  api/missing-facade-export: error
+  api/prefer-facade-import: error
+  api/reexport-convention: error
+  api/reexport-only-module: error
+  architecture/forbidden-layer-dependency: error
+  architecture/import-cycle: error
+  architecture/unclassified-module: error
+  architecture/uncovered-source: error
+  architecture/unknown-layer: error
+  complexity/duplicate-function: error
+  complexity/duplicate-parameter-group: error
+  complexity/excess-attribute-depth: error
+  complexity/excess-boolean-nesting: error
+  complexity/excess-boolean-terms: error
+  complexity/excess-comprehension-steps: {severity: error, max: 1}
+  complexity/excess-constructor-decisions: {severity: error, max: 2}
+  complexity/excess-constructor-parameters: error
+  complexity/excess-module-imports: {severity: error, max: 10}
+  complexity/excess-positional-parameters: {severity: error, max: 3}
+  complexity/excess-private-definitions: {severity: error, max: 12}
+  complexity/forbidden-generator-unpacking: error
+  complexity/forbidden-nested-conditional: error
+  complexity/inline-call-argument: error
+  complexity/inline-constructor-receiver: error
+  complexity/repeated-numeric-factor: error
+  complexity/unused-definition: error
+  docs/excess-instruction-words: {severity: error, max: 350}
+  idioms/bundled-instance-assignment: error
+  idioms/conditional-dict-unpacking: error
+  idioms/duplicate-narrowing-assert: error
+  idioms/fallback-on-falsy-value: error
+  idioms/inline-dict-lookup: error
+  idioms/loop-invariant-collection: error
+  idioms/prefer-callable-instance: error
+  idioms/prefer-explicit-else: error
+  idioms/prefer-match-type-dispatch: error
+  idioms/redundant-getattr: error
+  idioms/redundant-name-alias: error
+  layout/callee-before-caller: error
+  layout/definition-order: error
+  layout/misplaced-module-logger: error
+  layout/misplaced-private-constant: error
+  layout/misplaced-static-helper: error
+  layout/missing-interface-docstring: error
+  layout/module-name-convention: error
+  layout/redundant-comment: error
+  layout/redundant-module-name: error
+  meta/missing-rule-policy: error
+  meta/missing-suppression-reason: error
+  meta/missing-tool-suppression-reason: error
+  meta/resolved-debt: error
+  meta/uncovered-package-facade: error
+  meta/unused-allowance: error
+  meta/unused-suppression: error
+  modeling/anonymous-dict-return: error
+  modeling/anonymous-tuple-record: error
+  modeling/dataclass-field-mutation: error
+  modeling/duplicate-class-name: error
+  modeling/excess-literal-key-lookups: error
+  modeling/forbidden-class-affix: error
+  modeling/implicit-duration-unit: error
+  modeling/missing-dataclass-option: error
+  modeling/mutable-field-in-frozen-dataclass: error
+  modeling/parallel-mapping-fields: error
+  modeling/parallel-record-fields: error
+  modeling/prefer-domain-exception: error
+  modeling/prefer-error-name: error
+  modeling/prefer-str-enum-alias: error
+  modeling/prefer-str-enum-discriminator: error
+  modeling/prefer-str-enum-dispatch: error
+  modeling/redundant-str-enum-value: error
+  modeling/str-enum-value-convention: error
+  pydantic/forbidden-settings-default: error
+  pydantic/prefer-model: error
+  pydantic/prefer-secret-type: error
+  tests/bundled-exception-cases: error
+  tests/duplicate-test-double: error
+  tests/echoed-expectation: error
+  tests/elapsed-time-assertion: error
+  tests/excess-patches: {severity: error, max: 2}
+  tests/fixture-shadowing: error
+  tests/independent-case-loop: {severity: error, exception_loops: true}
+  tests/inline-cleanup: error
+  tests/missing-await-assertion: error
+  tests/missing-case-id: {severity: error, max_string_length: 100}
+  tests/missing-mock-spec: error
+  tests/missing-outcome-check: error
+  tests/missing-skip-reason: error
+  tests/nondeterministic-data: error
+  tests/opaque-assertion: error
+  tests/parameter-dependent-branch: {severity: error, expected_values: true}
+  tests/private-access: error
+  tests/real-time-wait: error
+  tests/redundant-parametrization: error
+  tests/string-patch-target: error
+  tests/stubbed-subject: error
+  tests/unbounded-wait: {severity: error, polling_loops: true}
+  tests/vacuous-assertion: error
+  typing/deprecated-async-contextmanager-return: error
+  typing/duplicate-literal-type: error
+  typing/forbidden-future-annotations: error
+  typing/implicit-keyword-contract: error
+  typing/literal-duplicates-enum: error
+  typing/prefer-inline-type-parameters: error
+  typing/prefer-named-mapping-key: error
+  typing/prefer-narrow-string-parameter: error
+  typing/prefer-unquoted-annotations: error
+  typing/redundant-future-annotations: error
+  typing/untyped-dict-field: error
+  typing/untyped-dict-return: error
+  visibility/foreign-private-access: error
+  visibility/prefer-private-symbol: error
+  visibility/redundant-private-delegate: error

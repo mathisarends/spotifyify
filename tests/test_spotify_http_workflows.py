@@ -1,16 +1,17 @@
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import httpx2
 import pytest
 
-from spotifyify import SpotifyClient
-from spotifyify.exceptions import (
+from spotifyify import (
     SpotifyAPIError,
+    SpotifyClient,
     SpotifyRateLimitError,
     SpotifyResponseError,
     SpotifyTransportError,
 )
-from spotifyify.http.retry_policy import HttpMethod, RetryPolicy
+from spotifyify.http import HttpMethod, RetryPolicy
 
 
 @pytest.mark.asyncio
@@ -91,9 +92,7 @@ async def test_a_rate_limit_cools_other_requests_on_the_same_client():
 
     async with SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify:
         async with spotify.session(access_token="external", on_retry=hook):
-            with patch(
-                "spotifyify.http.transport.asyncio.sleep", new_callable=AsyncMock
-            ) as sleep:
+            with patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep:
                 await spotify.tracks.get("one")
                 await spotify.tracks.get("two")
             assert sleep.await_count == 2

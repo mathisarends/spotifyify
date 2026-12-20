@@ -1,5 +1,3 @@
-"""Spotify common response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from enum import Enum
@@ -7,7 +5,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 HTTPStatusCode = Annotated[int, Field(ge=400, le=599)]
 
