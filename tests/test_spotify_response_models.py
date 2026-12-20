@@ -6,13 +6,13 @@ from pathlib import Path
 import httpx2
 import pytest
 
-from spotifyify import SpotifyClient
-from spotifyify.models import (
+from spotifyify import (
     Album,
     Paging,
     Playlist,
     PlaylistItem,
     SimplifiedShow,
+    SpotifyClient,
     Track,
     User,
 )

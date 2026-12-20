@@ -1,7 +1,7 @@
 import unittest
 from datetime import UTC
 
-from spotifyify.exceptions import (
+from spotifyify import (
     SpotifyAPIError,
     SpotifyAuthError,
     SpotifyifyError,

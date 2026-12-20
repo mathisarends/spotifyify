@@ -1,5 +1,3 @@
-"""Common response behavior; unknown server fields remain available to callers."""
-
 from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, model_validator

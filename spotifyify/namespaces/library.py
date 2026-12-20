@@ -1,10 +1,8 @@
 from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
-from spotifyify.http.response import validate_model
-from spotifyify.namespaces.base import Resource
-from spotifyify.pagination import iter_offset_items
-from spotifyify.schemas import (
+from spotifyify.http import validate_model
+from spotifyify.models import (
     Artist,
     PagingArtist,
     PagingSavedAlbum,
@@ -18,6 +16,8 @@ from spotifyify.schemas import (
     SavedTrack,
     Track,
 )
+from spotifyify.namespaces.base import Resource
+from spotifyify.pagination import iter_offset_items
 from spotifyify.validation import market as validate_market
 from spotifyify.validation import page as validate_page
 
@@ -146,7 +146,6 @@ class Library(Resource):
     async def iter_saved_tracks(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SavedTrack]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.saved_tracks, limit=limit, offset=offset, **kwargs
         ):
@@ -155,7 +154,6 @@ class Library(Resource):
     async def iter_saved_albums(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SavedAlbum]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.saved_albums, limit=limit, offset=offset, **kwargs
         ):
@@ -164,7 +162,6 @@ class Library(Resource):
     async def iter_saved_shows(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SavedShow]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.saved_shows, limit=limit, offset=offset, **kwargs
         ):
@@ -173,7 +170,6 @@ class Library(Resource):
     async def iter_saved_episodes(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SavedEpisode]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.saved_episodes, limit=limit, offset=offset, **kwargs
         ):
@@ -182,7 +178,6 @@ class Library(Resource):
     async def iter_top_tracks(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[Track]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.top_tracks, limit=limit, offset=offset, **kwargs
         ):
@@ -191,7 +186,6 @@ class Library(Resource):
     async def iter_top_artists(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[Artist]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.top_artists, limit=limit, offset=offset, **kwargs
         ):

@@ -64,8 +64,7 @@ import webbrowser
 
 from spotifyify import SpotifyCredentials
 from spotifyify.cache_handler import CacheFileHandler
-from spotifyify.oauth2 import SpotifyOAuth
-from spotifyify.oauth2.callback import capture_local_code
+from spotifyify.oauth2 import SpotifyOAuth, capture_local_code
 
 async def login():
     credentials = SpotifyCredentials()
@@ -199,7 +198,7 @@ SpotifyClient
 | `get_many(artist_ids)`                                        | Get multiple artists |
 | `top_tracks(artist_id, *, market)`                            | Artist's top tracks  |
 | `albums(artist_id, *, include_groups, market, limit, offset)` | Artist's discography |
-| `related(artist_id)`                                          | Related artists      |
+| `related(artist_id)`                                          | Related artists (deprecated, emits `DeprecationWarning`) |
 
 ### Albums — `sp.albums`
 
@@ -397,13 +396,17 @@ See the [`examples/`](./examples) directory for runnable Python scripts:
 ## Development
 
 ```bash
-uv sync --frozen --group schema --group examples
+uv sync --frozen --group dev --group schema --group examples
+uv run prek install
+uv run prek run --all-files
 uv run --no-sync pytest -q
-uv run --no-sync ruff check spotifyify tests examples tools
-uv run --no-sync ruff format --check spotifyify tests examples tools
-uv run --no-sync pyright
 uv build
 ```
+
+`prek` runs Ruff, Pyright and [Smelt](https://github.com/mathisarends/smelt) from
+`uv.lock`. Smelt checks the layers, package APIs and conventions in `smelt.yml`;
+`uv run smelt context <path> --guide` shows the rules for a module before you
+change it. [AGENTS.md](AGENTS.md) summarizes the repository conventions.
 
 The CI tests Windows and Linux with Python 3.13 and 3.14, including the Python
 client and MCP example. [Model maintenance](docs/models.md) documents the pinned schema and

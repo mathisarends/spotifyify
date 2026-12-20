@@ -88,3 +88,6 @@ desktop.ini
 .ruff_cache/
 
 .claude/
+
+# Installed by uv run smelt skill install
+/.agents/skills/smelt/

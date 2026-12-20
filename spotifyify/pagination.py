@@ -1,6 +1,4 @@
-"""Pagination helpers for SDK iterators."""
-
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -8,16 +6,7 @@ from spotifyify.exceptions import SpotifyResponseError
 from spotifyify.models import CursorPaging, Paging
 from spotifyify.validation import page as validate_page
 
-
-def next_offset(next_url: str, *, current: int, limit: int) -> int:
-    query = parse_qs(urlparse(next_url).query)
-    try:
-        offset = int(query.get("offset", [current + limit])[0])
-    except (ValueError, TypeError) as exc:
-        raise SpotifyResponseError("Invalid pagination offset") from exc
-    if offset <= current:
-        raise SpotifyResponseError("Pagination did not advance")
-    return offset
+_CURSOR_KEYS = frozenset({"after", "before"})
 
 
 async def iter_offset_items[T](
@@ -34,7 +23,7 @@ async def iter_offset_items[T](
             yield item
         if not response.next:
             return
-        offset = next_offset(response.next, current=offset, limit=response.limit)
+        offset = _next_offset(response.next, current=offset, limit=response.limit)
 
 
 async def iter_cursor_items[T](
@@ -42,12 +31,15 @@ async def iter_cursor_items[T](
     *,
     limit: int = 50,
     numeric: bool = False,
-    **kwargs: Any,
+    filters: Mapping[str, Any],
 ) -> AsyncIterator[T]:
     validate_page(limit)
     visited: set[str] = set()
+    unchanged = {
+        key: value for key, value in filters.items() if key not in _CURSOR_KEYS
+    }
+    response = await fetch(limit=limit, **filters)
     while True:
-        response = await fetch(limit=limit, **kwargs)
         for item in response.items or []:
             yield item
         if not response.next:
@@ -55,21 +47,28 @@ async def iter_cursor_items[T](
         if response.next in visited:
             raise SpotifyResponseError("Cursor pagination did not advance")
         visited.add(response.next)
-        query = parse_qs(urlparse(response.next).query)
-        cursors = {key: query[key][0] for key in ("after", "before") if key in query}
-        if len(cursors) != 1:
-            raise SpotifyResponseError("Expected one cursor in the next-page URL")
-        kwargs = {
-            key: value
-            for key, value in kwargs.items()
-            if key not in {"after", "before"}
-        }
-        try:
-            kwargs.update(
-                {
-                    key: int(value) if numeric else value
-                    for key, value in cursors.items()
-                }
-            )
-        except ValueError as exc:
-            raise SpotifyResponseError("Invalid numeric pagination cursor") from exc
+        cursor = _next_cursor(response.next, numeric=numeric)
+        response = await fetch(limit=limit, **unchanged, **cursor)
+
+
+def _next_offset(next_url: str, *, current: int, limit: int) -> int:
+    query = parse_qs(urlparse(next_url).query)
+    try:
+        offset = int(query.get("offset", [current + limit])[0])
+    except (ValueError, TypeError) as exc:
+        raise SpotifyResponseError("Invalid pagination offset") from exc
+    if offset <= current:
+        raise SpotifyResponseError("Pagination did not advance")
+    return offset
+
+
+def _next_cursor(next_url: str, *, numeric: bool) -> dict[str, int | str]:
+    query = parse_qs(urlparse(next_url).query)
+    cursors = {key: values[0] for key, values in query.items() if key in _CURSOR_KEYS}
+    if len(cursors) != 1:
+        raise SpotifyResponseError("Expected one cursor in the next-page URL")
+    convert: Callable[[str], int | str] = int if numeric else str
+    try:
+        return {key: convert(value) for key, value in cursors.items()}
+    except ValueError as exc:
+        raise SpotifyResponseError("Invalid numeric pagination cursor") from exc

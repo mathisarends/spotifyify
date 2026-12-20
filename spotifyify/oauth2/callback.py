@@ -1,11 +1,12 @@
-"""Explicit loopback authorization helpers for Python applications."""
-
 import asyncio
 from collections.abc import Callable
 from ipaddress import ip_address
 from urllib.parse import parse_qs, urlparse
 
 from spotifyify.exceptions import SpotifyAuthError
+
+_REQUEST_READ_TIMEOUT_SECONDS = 5
+_MAX_HEADER_BYTES = 16384
 
 
 def parse_callback_url(value: str, state: str) -> str:
@@ -25,7 +26,7 @@ async def capture_local_code(
     *,
     state: str,
     on_ready: Callable[[], None],
-    timeout: float = 180.0,
+    timeout: float = 180.0,  # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 public keyword, in seconds
 ) -> str:
     parsed = urlparse(redirect_uri)
     try:
@@ -47,14 +48,14 @@ async def capture_local_code(
             handlers.add(task)
         status, body = "400 Bad Request", "Invalid callback."
         try:
-            async with asyncio.timeout(5):
+            async with asyncio.timeout(_REQUEST_READ_TIMEOUT_SECONDS):
                 parts = (
                     (await reader.readline()).decode("utf-8", errors="replace").split()
                 )
                 total = 0
                 while line := await reader.readline():
                     total += len(line)
-                    if total > 16384:
+                    if total > _MAX_HEADER_BYTES:
                         return
                     if line in {b"\r\n", b"\n"}:
                         break
@@ -67,9 +68,9 @@ async def capture_local_code(
                         code = parse_callback_url(parts[1], state)
                     except SpotifyAuthError as exc:
                         body = str(exc)
-                        # Unrelated local requests must not cancel a valid login.
                         query = parse_qs(urlparse(parts[1]).query)
-                        if query.get("state", [None])[0] == state and not future.done():
+                        answers_this_login = query.get("state", [None])[0] == state
+                        if answers_this_login and not future.done():
                             future.set_exception(exc)
                     else:
                         status, body = (
@@ -107,7 +108,6 @@ async def capture_local_code(
         ) from exc
     try:
         async with server:
-            # The listener is ready before the browser can redirect back.
             await asyncio.to_thread(on_ready)
             return await asyncio.wait_for(future, timeout)
     except TimeoutError as exc:

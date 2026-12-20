@@ -1,6 +1,6 @@
 import unittest
 
-from spotifyify.http.retry_policy import HttpMethod, RetryPolicy
+from spotifyify.http import HttpMethod, RetryPolicy
 
 
 class TestRetryPolicy(unittest.TestCase):

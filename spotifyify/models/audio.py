@@ -1,16 +1,14 @@
-"""Spotify audio response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from pydantic import Field, RootModel
 
-from .base import SpotifyModel
-from .common import MusicalKeyValue, TimeSignatureValue
+from spotifyify.models.base import SpotifyModel
+from spotifyify.models.primitives import MusicalKeyValue, TimeSignatureValue
 
 if TYPE_CHECKING:
-    from .common import Confidence, Mode1
+    from spotifyify.models.primitives import Confidence, Mode1
 
 
 class Meta(SpotifyModel):

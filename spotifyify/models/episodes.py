@@ -1,16 +1,19 @@
-"""Spotify episodes response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import AwareDatetime, Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .common import EpisodeObjectType, ExternalUrl, Image, ReleaseDatePrecision
-    from .shows import SimplifiedShow
+    from spotifyify.models.primitives import (
+        EpisodeObjectType,
+        ExternalUrl,
+        Image,
+        ReleaseDatePrecision,
+    )
+    from spotifyify.models.shows import SimplifiedShow
 
 
 class EpisodeRestriction(SpotifyModel):

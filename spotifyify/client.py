@@ -7,30 +7,33 @@ from pydantic import BaseModel
 
 from spotifyify.auth import AccessTokenProvider
 from spotifyify.config import ApiMode
+from spotifyify.exceptions import SpotifyClientClosedError
 from spotifyify.http import (
     HttpMethod,
+    HttpRequest,
     HttpTransport,
     JsonPayload,
     QueryParams,
+    RequestContext,
     RetryPolicy,
+    default_context,
     dump_params,
     dump_payload,
     parse_response,
     validate_response_model,
 )
-from spotifyify.http.context import RequestContext, default_context
-from spotifyify.utils import normalize_scopes
-from spotifyify.validation import integer
+from spotifyify.validation import integer, normalize_scopes
 
 
 class SpotifyAPIClient:
+    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public constructor keywords
     def __init__(
         self,
         token_provider: AccessTokenProvider,
         scopes: Iterable[str] | str | None,
         *,
         base_url: str,
-        timeout: float = 10.0,
+        timeout: float = 10.0,  # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 public keyword, in seconds
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
         context: RequestContext | None = None,
@@ -42,36 +45,31 @@ class SpotifyAPIClient:
         self._token_provider = token_provider
         self.api_mode = ApiMode(api_mode)
         integer("concurrency", concurrency, minimum=1)
-        if isinstance(timeout, bool) or not math.isfinite(timeout) or timeout <= 0:
-            raise ValueError("timeout must be finite and positive")
         self.concurrency = concurrency
         self._scopes = normalize_scopes(scopes)
         self._context = context if context is not None else default_context
         self._closed = False
         self._transport = HttpTransport(
             base_url=base_url,
-            timeout=timeout,
-            retry_policy=retry_policy
-            if retry_policy is not None
-            else RetryPolicy(
+            timeout_seconds=_positive_seconds(timeout),
+            retry_policy=_default_retry_policy(
+                retry_policy,
                 max_retries=max_retries,
                 backoff_seconds=retry_backoff_seconds,
-                jitter=0.1,
             ),
             context=self._context,
             transport=transport,
         )
-
-    async def open(self) -> None:
-        if self._closed:
-            raise RuntimeError("Spotify client is closed; create a new instance")
-        await self._transport.open()
 
     async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, exc_type, exc, tb) -> None:
         await self.close()
+
+    async def open(self) -> None:
+        self._require_open()
+        await self._transport.open()
 
     async def close(self) -> None:
         if not self._closed:
@@ -93,9 +91,8 @@ class SpotifyAPIClient:
         response_model: type[BaseModel] | None = None,
         retry_safe: bool | None = None,
     ) -> Any:
-        if self._closed:
-            raise RuntimeError("Spotify client is closed; create a new instance")
-        token = self._context.access_token.get()
+        self._require_open()
+        token = self._context.token()
         if token is None:
             token = await self._token_provider.get_access_token(
                 require_user=require_user,
@@ -106,19 +103,27 @@ class SpotifyAPIClient:
             request_headers.update(headers)
 
         response = await self._transport.request(
-            method,
-            path,
-            headers=request_headers,
-            params=dump_params(params),
-            json=None if content is not None else dump_payload(payload),
-            content=content,
-            **({"retry_safe": retry_safe} if retry_safe is not None else {}),
+            HttpRequest(
+                method=method,
+                path=path,
+                headers=request_headers,
+                params=dump_params(params),
+                json=None if content is not None else dump_payload(payload),
+                content=content,
+                retry_safe=retry_safe,
+            )
         )
         parsed = parse_response(
             response,
             allow_non_json=path.startswith("/me/player") and method != HttpMethod.GET,
         )
         return validate_response_model(parsed, response_model)
+
+    def _require_open(self) -> None:
+        if self._closed:
+            raise SpotifyClientClosedError(
+                "Spotify client is closed; create a new instance"
+            )
 
     async def get(
         self,
@@ -237,5 +242,21 @@ class SpotifyAPIClient:
         )
 
 
-# Compatibility for users importing the former low-level class by module path.
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name for the low-level client
 SpotifyClient = SpotifyAPIClient
+
+
+def _positive_seconds(seconds: float) -> float:
+    if isinstance(seconds, bool) or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("timeout must be finite and positive")
+    return seconds
+
+
+def _default_retry_policy(
+    retry_policy: RetryPolicy | None, *, max_retries: int, backoff_seconds: float
+) -> RetryPolicy:
+    if retry_policy is not None:
+        return retry_policy
+    return RetryPolicy(
+        max_retries=max_retries, backoff_seconds=backoff_seconds, jitter=0.1
+    )

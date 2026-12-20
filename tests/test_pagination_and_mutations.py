@@ -4,7 +4,12 @@ from unittest.mock import AsyncMock
 import httpx2
 import pytest
 
-from spotifyify import SpotifyBatchError, SpotifyClient, SpotifyResponseError
+from spotifyify import (
+    AccessTokenProvider,
+    SpotifyBatchError,
+    SpotifyClient,
+    SpotifyResponseError,
+)
 from tests.conftest import cursor_paging, paging
 
 
@@ -112,7 +117,7 @@ async def test_cursor_iterator_reuses_cursor_and_rejects_a_loop():
     ],
 )
 async def test_invalid_inputs_fail_before_authentication(operation):
-    provider = AsyncMock()
+    provider = AsyncMock(spec=AccessTokenProvider)
     async with SpotifyClient(token_provider=provider) as spotify:
         with pytest.raises(ValueError):
             await operation(spotify)

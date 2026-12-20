@@ -1,6 +1,19 @@
-"""Validate user inputs before any authentication or HTTP side effects."""
-
+from collections.abc import Iterable
 from typing import Any
+
+
+def page(limit: int, offset: int = 0) -> None:
+    integer("limit", limit, minimum=1, maximum=50)
+    integer("offset", offset)
+
+
+def playback_offset(value: dict[str, Any]) -> None:
+    if set(value) == {"position"}:
+        integer("offset.position", value["position"])
+    elif set(value) == {"uri"}:
+        uri(value["uri"])
+    else:
+        raise ValueError("offset must contain exactly one of position or uri")
 
 
 def integer(
@@ -15,17 +28,22 @@ def integer(
         raise ValueError(f"{name} must be an integer {bound}")
 
 
-def page(limit: int, offset: int = 0) -> None:
-    integer("limit", limit, minimum=1, maximum=50)
-    integer("offset", offset)
-
-
 def market(value: str | None) -> str | None:
     if value is None:
         return None
     if len(value) != 2 or not value.isascii() or not value.isalpha():
         raise ValueError("market/country must be a two-letter country code")
     return value.upper()
+
+
+def uri(value: str, *, kinds: tuple[str, ...] = ("track", "episode")) -> str:
+    if not isinstance(value, str):
+        raise ValueError("Expected a Spotify URI")
+    parts = value.split(":")
+    if len(parts) != 3 or parts[0] != "spotify" or parts[1] not in kinds:
+        raise ValueError(f"Expected a Spotify URI for {', '.join(kinds)}")
+    spotify_id(parts[2])
+    return value
 
 
 def spotify_id(value: str) -> str:
@@ -42,20 +60,32 @@ def spotify_id(value: str) -> str:
     return value.strip()
 
 
-def uri(value: str, *, kinds: tuple[str, ...] = ("track", "episode")) -> str:
-    if not isinstance(value, str):
-        raise ValueError("Expected a Spotify URI")
-    parts = value.split(":")
-    if len(parts) != 3 or parts[0] != "spotify" or parts[1] not in kinds:
-        raise ValueError(f"Expected a Spotify URI for {', '.join(kinds)}")
-    spotify_id(parts[2])
-    return value
+def normalize_scopes(scopes: Iterable[str] | str | None) -> list[str]:
+    if scopes is None:
+        return []
+    if isinstance(scopes, str):
+        scopes = [scopes]
+    parts: set[str] = set()
+    for scope in scopes:
+        if not isinstance(scope, str):
+            raise TypeError("Scopes must be strings")
+        parts.update(scope.replace(",", " ").split())
+    return sorted(parts)
 
 
-def playback_offset(value: dict[str, Any]) -> None:
-    if set(value) == {"position"}:
-        integer("offset.position", value["position"])
-    elif set(value) == {"uri"}:
-        uri(value["uri"])
-    else:
-        raise ValueError("offset must contain exactly one of position or uri")
+def coalesce_csv(ids_or_uris: Iterable[str]) -> str:
+    return ",".join(coalesce_items(ids_or_uris))
+
+
+def coalesce_items(ids_or_uris: Iterable[str]) -> list[str]:
+    if isinstance(ids_or_uris, (str, bytes)):
+        raise ValueError(
+            "Pass a collection of IDs or URIs, for example [item_id], rather than a single string"
+        )
+    result = []
+    for value in ids_or_uris:
+        if not isinstance(value, str):
+            raise ValueError("IDs and URIs must be strings")
+        if value.strip():
+            result.append(value.strip())
+    return result

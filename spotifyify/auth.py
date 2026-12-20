@@ -6,4 +6,6 @@ class AccessTokenProvider(Protocol):
         self,
         require_user: bool,
         scope: str | list[str] | tuple[str, ...] | None = None,
-    ) -> str: ...
+    ) -> str:
+        """Return a bearer token, a user token with the given scopes if required."""
+        ...

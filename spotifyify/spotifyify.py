@@ -1,7 +1,6 @@
-"""Compatibility import for the former public client name."""
-
 from spotifyify.spotify import SpotifyClient
 
-Spotifyify = SpotifyClient
-
 __all__ = ["Spotifyify"]
+
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+Spotifyify = SpotifyClient

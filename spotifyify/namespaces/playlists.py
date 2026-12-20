@@ -1,15 +1,13 @@
-from __future__ import annotations
-
-from collections.abc import AsyncIterator, Iterable
-from typing import TYPE_CHECKING, Any, overload
+import builtins
+from collections.abc import AsyncIterator, Iterable, Sequence
+from enum import StrEnum
+from typing import Any, overload
 
 from spotifyify.batching import chunks
 from spotifyify.config import ApiMode
 from spotifyify.exceptions import SpotifyBatchError, SpotifyError, SpotifyResponseError
-from spotifyify.http.response import list_response, object_response, validate_model
-from spotifyify.namespaces.base import Resource
-from spotifyify.pagination import iter_offset_items
-from spotifyify.schemas import (
+from spotifyify.http import list_response, object_response, validate_model
+from spotifyify.models import (
     Image,
     PagingPlaylist,
     PagingPlaylistTrack,
@@ -18,32 +16,32 @@ from spotifyify.schemas import (
     PlaylistProjection,
     SimplifiedPlaylist,
 )
-from spotifyify.utils import coalesce_csv, coalesce_items
+from spotifyify.namespaces.base import Resource
+from spotifyify.namespaces.users import Users
+from spotifyify.pagination import iter_offset_items
+from spotifyify.validation import coalesce_csv, coalesce_items
 from spotifyify.validation import integer as validate_integer
 from spotifyify.validation import market as validate_market
 from spotifyify.validation import page as validate_page
 from spotifyify.validation import spotify_id as validate_id
 from spotifyify.validation import uri as validate_uri
 
-if TYPE_CHECKING:
-    from spotifyify.spotifyify import Spotifyify
-
-
 _MAX_ITEMS_PER_REQUEST = 100
 
 
-class Playlists(Resource):
-    def __init__(self, client: Spotifyify) -> None:
-        self._client = client
-        super().__init__(client.http)
+class _PlaylistWrite(StrEnum):
+    ADD = "add"
+    REPLACE = "replace"
+    REMOVE = "remove"
 
+
+class Playlists(Resource):
     async def search(
         self, query: str, *, limit: int = 10, offset: int = 0
     ) -> PagingPlaylist:
         validate_page(limit, offset)
-        return validate_model(
-            PagingPlaylist,
-            await self._search("playlist", query, limit=limit, offset=offset),
+        return await self._search(
+            "playlist", query, limit=limit, offset=offset, model=PagingPlaylist
         )
 
     find = search
@@ -154,7 +152,8 @@ class Playlists(Resource):
         else:
             target_user = user_id
             if not target_user:
-                me = await self._client.users.me()
+                users = Users(self._http)
+                me = await users.me()
                 target_user = me.id
             if not target_user:
                 raise SpotifyResponseError("Current user response is missing an ID")
@@ -202,12 +201,14 @@ class Playlists(Resource):
         if position is not None:
             validate_integer("position", position)
         values = [validate_uri(value) for value in coalesce_items(uris)]
-        return await self._write_batches("add", playlist_id, values, position=position)
+        return await self._write_batches(
+            _PlaylistWrite.ADD, playlist_id, values, position=position
+        )
 
     async def replace(self, playlist_id: str, uris: Iterable[str]) -> str | None:
         playlist_id = validate_id(playlist_id)
         values = [validate_uri(value) for value in coalesce_items(uris)]
-        return await self._write_batches("replace", playlist_id, values)
+        return await self._write_batches(_PlaylistWrite.REPLACE, playlist_id, values)
 
     async def remove(
         self, playlist_id: str, uris: Iterable[str], *, snapshot_id: str | None = None
@@ -217,7 +218,7 @@ class Playlists(Resource):
             snapshot_id = validate_id(snapshot_id)
         values = [validate_uri(value) for value in coalesce_items(uris)]
         return await self._write_batches(
-            "remove", playlist_id, values, snapshot_id=snapshot_id
+            _PlaylistWrite.REMOVE, playlist_id, values, snapshot_id=snapshot_id
         )
 
     async def reorder(
@@ -249,7 +250,7 @@ class Playlists(Resource):
         )
         return data.get("snapshot_id") if isinstance(data, dict) else None
 
-    async def cover_image(self, playlist_id: str) -> list[Image]:
+    async def cover_image(self, playlist_id: str) -> builtins.list[Image]:
         playlist_id = validate_id(playlist_id)
         data = await self._http.get(
             f"/playlists/{playlist_id}/images", require_user=False
@@ -258,34 +259,35 @@ class Playlists(Resource):
 
     async def _write_batches(
         self,
-        operation: str,
+        operation: _PlaylistWrite,
         playlist_id: str,
-        values: list[str],
+        values: Sequence[str],
         *,
         position: int | None = None,
         snapshot_id: str | None = None,
     ) -> str | None:
         batches = chunks(values, _MAX_ITEMS_PER_REQUEST)
-        if operation == "replace" and not batches:
+        if operation == _PlaylistWrite.REPLACE and not batches:
             batches = [[]]
         completed = 0
         snapshot = snapshot_id
         path = f"/playlists/{playlist_id}/items"
         for index, batch in enumerate(batches):
             payload: dict[str, Any] = {"uris": batch}
-            if operation == "remove":
+            if operation == _PlaylistWrite.REMOVE:
                 payload = {"items": [{"uri": value} for value in batch]}
                 if snapshot:
                     payload["snapshot_id"] = snapshot
                 action = self._http.delete
-            elif operation == "replace" and index == 0:
+            elif operation == _PlaylistWrite.REPLACE and index == 0:
                 action = self._http.put
             else:
                 action = self._http.post
                 if position is not None:
                     payload["position"] = position + completed
             try:
-                response = object_response(await action(path, payload=payload))
+                data = await action(path, payload=payload)
+                response = object_response(data)
                 next_snapshot = response.get("snapshot_id")
                 if not isinstance(next_snapshot, str) or not next_snapshot:
                     raise SpotifyResponseError(
@@ -307,29 +309,33 @@ class Playlists(Resource):
     async def iter_search(
         self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SimplifiedPlaylist | None]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.search, limit=limit, offset=offset, query=query, **kwargs
         ):
             yield item
 
     async def iter_items(
-        self, playlist_id: str, *, limit: int = 50, offset: int = 0, **kwargs: Any
+        self,
+        playlist_id: str,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        market: str | None = None,
+        additional_types: Iterable[str] | None = None,
     ) -> AsyncIterator[PlaylistItem]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
-        if kwargs.get("fields") is not None:
-            raise ValueError(
-                "iter_items requires complete item pages; use items(fields=...) for projections"
-            )
         async for item in iter_offset_items(
-            self.items, limit=limit, offset=offset, playlist_id=playlist_id, **kwargs
+            self.items,
+            limit=limit,
+            offset=offset,
+            playlist_id=playlist_id,
+            market=market,
+            additional_types=additional_types,
         ):
             yield item
 
     async def iter_list(
         self, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SimplifiedPlaylist | None]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.list, limit=limit, offset=offset, **kwargs
         ):

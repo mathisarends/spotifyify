@@ -1,16 +1,16 @@
 from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
-from spotifyify.http.response import validate_model
-from spotifyify.namespaces.base import Resource
-from spotifyify.pagination import iter_offset_items
-from spotifyify.schemas import (
+from spotifyify.http import validate_model
+from spotifyify.models import (
     Album,
     PagingSimplifiedAlbum,
     PagingSimplifiedTrack,
     SimplifiedAlbum,
     SimplifiedTrack,
 )
+from spotifyify.namespaces.base import Resource
+from spotifyify.pagination import iter_offset_items
 from spotifyify.validation import market as validate_market
 from spotifyify.validation import page as validate_page
 from spotifyify.validation import spotify_id as validate_id
@@ -22,11 +22,13 @@ class Albums(Resource):
     ) -> PagingSimplifiedAlbum:
         validate_page(limit, offset)
         market = validate_market(market)
-        return validate_model(
-            PagingSimplifiedAlbum,
-            await self._search(
-                "album", query, limit=limit, offset=offset, market=market
-            ),
+        return await self._search(
+            "album",
+            query,
+            limit=limit,
+            offset=offset,
+            market=market,
+            model=PagingSimplifiedAlbum,
         )
 
     find = search
@@ -44,9 +46,10 @@ class Albums(Resource):
     async def get_many(
         self, album_ids: Iterable[str], *, market: str | None = None
     ) -> list[Album | None]:
-        """Fetch any number of IDs, preserving order and missing positions."""
         market = validate_market(market)
-        return await self._get_many("albums", album_ids, Album, 20, market=market)
+        return await self._get_many(
+            "albums", album_ids, Album, batch_size=20, market=market
+        )
 
     async def tracks(
         self,
@@ -89,7 +92,6 @@ class Albums(Resource):
     async def iter_search(
         self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SimplifiedAlbum]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.search, limit=limit, offset=offset, query=query, **kwargs
         ):
@@ -98,7 +100,6 @@ class Albums(Resource):
     async def iter_tracks(
         self, album_id: str, *, limit: int = 50, offset: int = 0, **kwargs: Any
     ) -> AsyncIterator[SimplifiedTrack]:
-        """Yield results across pages, stopping without prefetch when the caller stops."""
         async for item in iter_offset_items(
             self.tracks, limit=limit, offset=offset, album_id=album_id, **kwargs
         ):

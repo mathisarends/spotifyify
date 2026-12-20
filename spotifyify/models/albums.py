@@ -1,16 +1,15 @@
-"""Spotify albums response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from pydantic import AwareDatetime, Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .artists import SimplifiedArtist
-    from .common import (
+    from spotifyify.models.artists import SimplifiedArtist
+    from spotifyify.models.paging import PagingSimplifiedTrack
+    from spotifyify.models.primitives import (
         AlbumGroup,
         AlbumObjectType,
         AlbumRestriction,
@@ -21,7 +20,6 @@ if TYPE_CHECKING:
         Image,
         ReleaseDatePrecision,
     )
-    from .paging import PagingSimplifiedTrack
 
 
 class AlbumBase(SpotifyModel):

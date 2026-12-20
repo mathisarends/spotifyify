@@ -4,12 +4,12 @@ from unittest.mock import MagicMock
 import httpx2
 from pydantic import BaseModel
 
-from spotifyify.exceptions import (
+from spotifyify import (
     SpotifyAPIError,
     SpotifyRateLimitError,
     SpotifyResponseError,
 )
-from spotifyify.http.response import parse_response, validate_response_model
+from spotifyify.http import parse_response, validate_response_model
 
 
 class TestParseResponse(unittest.TestCase):
@@ -40,7 +40,6 @@ class TestParseResponse(unittest.TestCase):
         self.assertIsNone(parse_response(self._make_response(200)))
 
     def test_non_json_success_body_is_not_an_error(self):
-        # Some playback endpoints answer 200 with an opaque, non-JSON body.
         response = self._make_response(200, content=b"0YcilXzZl6EEW9kWEytjWC7bsX4")
 
         self.assertIsNone(parse_response(response, allow_non_json=True))

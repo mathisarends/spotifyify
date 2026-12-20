@@ -1,19 +1,17 @@
-"""Typed Spotify responses, normalized across supported API modes."""
-
 from pydantic import BaseModel as _BaseModel
 
-from .albums import (
+from spotifyify.models.albums import (
     Album,
     AlbumBase,
     ArtistDiscographyAlbum,
     SavedAlbum,
     SimplifiedAlbum,
 )
-from .artists import (
+from spotifyify.models.artists import (
     Artist,
     SimplifiedArtist,
 )
-from .audio import (
+from spotifyify.models.audio import (
     AudioAnalysis,
     AudioAnalysisTrack,
     Key,
@@ -26,7 +24,7 @@ from .audio import (
     TimeInterval,
     TimeSignature,
 )
-from .audiobooks import (
+from spotifyify.models.audiobooks import (
     Audiobook,
     AudiobookBase,
     Author,
@@ -37,7 +35,54 @@ from .audiobooks import (
     SimplifiedAudiobook,
     SimplifiedChapter,
 )
-from .common import (
+from spotifyify.models.episodes import (
+    Episode,
+    EpisodeBase,
+    EpisodeRestriction,
+    ResumePoint,
+    SavedEpisode,
+    SimplifiedEpisode,
+)
+from spotifyify.models.paging import (
+    Cursor,
+    CursorPaging,
+    CursorPagingPlayHistory,
+    CursorPagingSimplifiedArtist,
+    Paging,
+    PagingArtist,
+    PagingArtistDiscographyAlbum,
+    PagingFeaturedPlaylist,
+    PagingPlaylist,
+    PagingPlaylistItem,
+    PagingSavedAlbum,
+    PagingSavedEpisode,
+    PagingSavedShow,
+    PagingSavedTrack,
+    PagingSimplifiedAlbum,
+    PagingSimplifiedAudiobook,
+    PagingSimplifiedChapter,
+    PagingSimplifiedEpisode,
+    PagingSimplifiedShow,
+    PagingSimplifiedTrack,
+    PagingTrack,
+)
+from spotifyify.models.player import (
+    Context,
+    Device,
+    Disallows,
+    PlaybackState,
+    PlayerQueue,
+    Queue,
+)
+from spotifyify.models.playlists import (
+    Playlist,
+    PlaylistItem,
+    PlaylistItemProjection,
+    PlaylistItemsRef,
+    PlaylistProjection,
+    SimplifiedPlaylist,
+)
+from spotifyify.models.primitives import (
     AlbumGroup,
     AlbumObjectType,
     AlbumRestriction,
@@ -68,65 +113,20 @@ from .common import (
     UserObjectType,
     VolumePercent,
 )
-from .episodes import (
-    Episode,
-    EpisodeBase,
-    EpisodeRestriction,
-    ResumePoint,
-    SavedEpisode,
-    SimplifiedEpisode,
-)
-from .paging import (
-    Cursor,
-    CursorPaging,
-    CursorPagingPlayHistory,
-    CursorPagingSimplifiedArtist,
-    Paging,
-    PagingArtist,
-    PagingArtistDiscographyAlbum,
-    PagingFeaturedPlaylist,
-    PagingPlaylist,
-    PagingPlaylistItem,
-    PagingSavedAlbum,
-    PagingSavedEpisode,
-    PagingSavedShow,
-    PagingSavedTrack,
-    PagingSimplifiedAlbum,
-    PagingSimplifiedAudiobook,
-    PagingSimplifiedChapter,
-    PagingSimplifiedEpisode,
-    PagingSimplifiedShow,
-    PagingSimplifiedTrack,
-    PagingTrack,
-)
-from .player import (
-    Context,
-    Device,
-    Disallows,
-    PlaybackState,
-    PlayerQueue,
-    Queue,
-)
-from .playlists import (
-    Playlist,
-    PlaylistItem,
-    PlaylistItemsRef,
-    SimplifiedPlaylist,
-)
-from .shows import (
+from spotifyify.models.shows import (
     SavedShow,
     Show,
     ShowBase,
     SimplifiedShow,
 )
-from .tracks import (
+from spotifyify.models.tracks import (
     LinkedTrack,
     PlayHistory,
     SavedTrack,
     SimplifiedTrack,
     Track,
 )
-from .users import (
+from spotifyify.models.users import (
     PlaylistOwner,
     PlaylistUser,
     PublicUser,
@@ -188,6 +188,7 @@ __all__ = [
     "PagingFeaturedPlaylist",
     "PagingPlaylist",
     "PagingPlaylistItem",
+    "PagingPlaylistTrack",
     "PagingSavedAlbum",
     "PagingSavedEpisode",
     "PagingSavedShow",
@@ -204,8 +205,12 @@ __all__ = [
     "PlayerQueue",
     "Playlist",
     "PlaylistItem",
+    "PlaylistItemProjection",
     "PlaylistItemsRef",
     "PlaylistOwner",
+    "PlaylistProjection",
+    "PlaylistTrack",
+    "PlaylistTracksRef",
     "PlaylistUser",
     "PlaylistUserObjectType",
     "PublicUser",
@@ -242,10 +247,6 @@ __all__ = [
     "VolumePercent",
 ]
 
-from .playlists import PlaylistItemProjection, PlaylistProjection
-
-__all__ += ["PlaylistProjection", "PlaylistItemProjection"]
-
 for _model in list(globals().values()):
     if (
         isinstance(_model, type)
@@ -254,11 +255,9 @@ for _model in list(globals().values()):
     ):
         _model.model_rebuild(_types_namespace=globals())
 
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
 PlaylistTrack = PlaylistItem
-__all__.append("PlaylistTrack")
-
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
 PagingPlaylistTrack = PagingPlaylistItem
-__all__.append("PagingPlaylistTrack")
-
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
 PlaylistTracksRef = PlaylistItemsRef
-__all__.append("PlaylistTracksRef")

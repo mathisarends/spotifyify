@@ -1,9 +1,9 @@
-"""Validated OAuth state, kept separate from environment configuration."""
-
 import time
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
+
+_EXPIRY_MARGIN_SECONDS = 30
 
 
 class TokenInfo(BaseModel):
@@ -24,12 +24,12 @@ class TokenInfo(BaseModel):
 
     @property
     def expired(self) -> bool:
-        # Caller-supplied tokens may have an unknown expiry. Spotify validates them.
-        return self.expires_at is not None and self.expires_at <= time.time() + 30
+        return (
+            self.expires_at is not None
+            and self.expires_at <= time.time() + _EXPIRY_MARGIN_SECONDS
+        )
 
     def permits(self, scope: str | None) -> bool:
-        # Unknown scopes occur with caller-supplied tokens. Do not invent grants;
-        # leave their enforcement to Spotify, just as for request-scoped tokens.
         return (
             not scope
             or self.scope is None

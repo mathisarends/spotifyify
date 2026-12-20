@@ -4,7 +4,7 @@ import unittest.mock
 
 from pydantic import SecretStr
 
-from spotifyify.credentials import SpotifyCredentials
+from spotifyify import SpotifyCredentials
 
 
 class TestSpotifyCredentials(unittest.TestCase):

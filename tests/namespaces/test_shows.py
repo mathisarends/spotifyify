@@ -1,20 +1,21 @@
 import unittest
 from unittest.mock import AsyncMock
 
-from spotifyify.config import ApiMode
-from spotifyify.namespaces.shows import Shows
-from spotifyify.schemas import (
+from spotifyify import (
+    ApiMode,
     PagingSimplifiedEpisode,
     PagingSimplifiedShow,
     Show,
     SimplifiedShow,
+    SpotifyAPIClient,
 )
+from spotifyify.namespaces import Shows
 from tests.conftest import episode, paging, show, simplified_show
 
 
 class TestShows(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.http = AsyncMock()
+        self.http = AsyncMock(spec=SpotifyAPIClient)
         self.http.api_mode = ApiMode.EXTENDED
         self.http.concurrency = 8
         self.shows = Shows(self.http)
@@ -48,14 +49,12 @@ class TestShows(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(call_kwargs.kwargs["params"]["market"], "US")
 
     async def test_episodes_tolerates_null_items(self):
-        """Spotify may return null entries inside the episodes list."""
         self.http.get.return_value = paging(items=[episode(type="episode"), None])
         result = await self.shows.episodes("s1")
         self.assertEqual(len(result.items), 2)
         self.assertIsNone(result.items[1])
 
     async def test_episodes_tolerates_null_audio_preview_url(self):
-        """audio_preview_url is deprecated and now commonly null."""
         self.http.get.return_value = paging(
             items=[episode(type="episode", audio_preview_url=None)]
         )
@@ -63,7 +62,6 @@ class TestShows(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(result.items[0].model_dump()["audio_preview_url"])
 
     async def test_get_tolerates_null_episode_data(self):
-        """shows get embeds an episodes paging that may carry null/preview gaps."""
         self.http.get.return_value = show(
             episodes=paging(
                 items=[episode(type="episode", audio_preview_url=None), None]

@@ -1,23 +1,22 @@
-"""Regression tests for complete token lifecycles rather than isolated helpers."""
-
 import asyncio
-import time
 from unittest.mock import AsyncMock
 
+import httpx2
 import pytest
 import pytest_asyncio
 
+from spotifyify import SpotifyAuthError, SpotifyCredentials
 from spotifyify.cache_handler import MemoryCacheHandler
-from spotifyify.credentials import SpotifyCredentials
-from spotifyify.exceptions import SpotifyAuthError
 from spotifyify.oauth2 import SpotifyifyOAuth
+
+FAR_FUTURE = 4_102_444_800
 
 
 def user_token(scope="user-library-read", **overrides):
     return {
         "access_token": "user-token",
         "refresh_token": "refresh-token",
-        "expires_at": int(time.time()) + 3600,
+        "expires_at": FAR_FUTURE,
         "scope": scope,
         **overrides,
     }
@@ -27,10 +26,8 @@ def user_token(scope="user-library-read", **overrides):
 async def oauth():
     credentials = SpotifyCredentials(_env_file=None)
     provider = SpotifyifyOAuth(credentials, MemoryCacheHandler())
-    try:
-        yield provider
-    finally:
-        await provider.close()
+    yield provider
+    await provider.close()
 
 
 @pytest.mark.asyncio
@@ -47,7 +44,7 @@ async def test_public_query_then_private_query_authorizes_a_user(oauth):
     oauth._request_token = AsyncMock(
         return_value={
             "access_token": "app-token",
-            "expires_at": int(time.time()) + 3600,
+            "expires_at": FAR_FUTURE,
         }
     )
     assert await oauth.get_access_token(False) == "app-token"
@@ -74,7 +71,7 @@ async def test_concurrent_requests_share_one_refresh_and_keep_missing_metadata(o
 
     async def refresh(payload):
         await asyncio.sleep(0)
-        return {"access_token": "renewed", "expires_at": int(time.time()) + 3600}
+        return {"access_token": "renewed", "expires_at": FAR_FUTURE}
 
     oauth._request_token = AsyncMock(side_effect=refresh)
     assert (
@@ -94,10 +91,50 @@ async def test_app_token_is_not_persisted_over_a_user_grant(oauth):
     oauth._request_token = AsyncMock(
         return_value={
             "access_token": "app-token",
-            "expires_at": int(time.time()) + 3600,
+            "expires_at": FAR_FUTURE,
         }
     )
     await oauth.get_access_token(False, "user-library-modify")
     assert oauth.cache_handler.get_cached_token() is None
     await oauth.get_access_token(False, "user-library-modify")
     assert oauth._request_token.await_count == 1
+
+
+class RevokedTokenEndpoint:
+    def __init__(self) -> None:
+        self.requests: list[httpx2.Request] = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        return httpx2.Response(400, json={"error": "invalid_grant"})
+
+
+@pytest.fixture
+def revoked_endpoint():
+    return RevokedTokenEndpoint()
+
+
+@pytest_asyncio.fixture
+async def environment_refresh_oauth(revoked_endpoint):
+    provider = SpotifyifyOAuth(
+        SpotifyCredentials(
+            _env_file=None,
+            client_id="app",
+            client_secret="secret",
+            refresh_token="revoked",
+        ),
+        MemoryCacheHandler(),
+        transport=httpx2.MockTransport(revoked_endpoint),
+    )
+    yield provider
+    await provider.close()
+
+
+@pytest.mark.asyncio
+async def test_revoked_environment_refresh_is_not_retried_by_the_next_request(
+    environment_refresh_oauth, revoked_endpoint
+):
+    for _ in range(2):
+        with pytest.raises(SpotifyAuthError):
+            await environment_refresh_oauth.get_access_token(True)
+    assert len(revoked_endpoint.requests) == 1

@@ -1,30 +1,30 @@
-"""Spotify paging response models; see schemas/source.json and docs/models.md."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 from pydantic import Field
 
-from .base import SpotifyModel
+from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
-    from .albums import ArtistDiscographyAlbum as ArtistDiscographyAlbum
-    from .albums import SavedAlbum as SavedAlbum
-    from .albums import SimplifiedAlbum as SimplifiedAlbum
-    from .artists import Artist as Artist
-    from .audiobooks import SimplifiedAudiobook as SimplifiedAudiobook
-    from .audiobooks import SimplifiedChapter as SimplifiedChapter
-    from .episodes import SavedEpisode as SavedEpisode
-    from .episodes import SimplifiedEpisode as SimplifiedEpisode
-    from .playlists import PlaylistItem as PlaylistItem
-    from .playlists import SimplifiedPlaylist as SimplifiedPlaylist
-    from .shows import SavedShow as SavedShow
-    from .shows import SimplifiedShow as SimplifiedShow
-    from .tracks import PlayHistory as PlayHistory
-    from .tracks import SavedTrack as SavedTrack
-    from .tracks import SimplifiedTrack as SimplifiedTrack
-    from .tracks import Track as Track
+    from spotifyify.models.albums import (
+        ArtistDiscographyAlbum as ArtistDiscographyAlbum,
+    )
+    from spotifyify.models.albums import SavedAlbum as SavedAlbum
+    from spotifyify.models.albums import SimplifiedAlbum as SimplifiedAlbum
+    from spotifyify.models.artists import Artist as Artist
+    from spotifyify.models.audiobooks import SimplifiedAudiobook as SimplifiedAudiobook
+    from spotifyify.models.audiobooks import SimplifiedChapter as SimplifiedChapter
+    from spotifyify.models.episodes import SavedEpisode as SavedEpisode
+    from spotifyify.models.episodes import SimplifiedEpisode as SimplifiedEpisode
+    from spotifyify.models.playlists import PlaylistItem as PlaylistItem
+    from spotifyify.models.playlists import SimplifiedPlaylist as SimplifiedPlaylist
+    from spotifyify.models.shows import SavedShow as SavedShow
+    from spotifyify.models.shows import SimplifiedShow as SimplifiedShow
+    from spotifyify.models.tracks import PlayHistory as PlayHistory
+    from spotifyify.models.tracks import SavedTrack as SavedTrack
+    from spotifyify.models.tracks import SimplifiedTrack as SimplifiedTrack
+    from spotifyify.models.tracks import Track as Track
 
 
 class Cursor(SpotifyModel):

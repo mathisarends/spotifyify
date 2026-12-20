@@ -1,6 +1,4 @@
-"""Public async Spotify client and its resource namespaces."""
-
-from collections.abc import AsyncIterator, Generator, Iterable
+from collections.abc import AsyncGenerator, Generator, Iterable
 from contextlib import asynccontextmanager, contextmanager
 from functools import cached_property
 from typing import Self
@@ -12,8 +10,7 @@ from spotifyify.cache_handler import CacheFileHandler, CacheHandler
 from spotifyify.client import SpotifyAPIClient
 from spotifyify.config import ApiMode
 from spotifyify.credentials import SpotifyCredentials
-from spotifyify.http import OnRetryHook, RetryPolicy
-from spotifyify.http.context import RequestContext
+from spotifyify.http import OnRetryHook, RequestContext, RetryPolicy
 from spotifyify.namespaces import (
     Albums,
     Artists,
@@ -26,22 +23,17 @@ from spotifyify.namespaces import (
     Users,
 )
 from spotifyify.oauth2 import SpotifyOAuth, SpotifyScope
-from spotifyify.utils import normalize_scopes
+from spotifyify.validation import normalize_scopes
 
 
 class SpotifyClient:
-    """Async Spotify SDK. Use as an async context manager or call ``aclose``.
-
-    An injected token provider remains owned by its caller. The client owns its
-    HTTP transport and closes it, including an injected httpx2 transport.
-    """
-
+    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public constructor keywords
     def __init__(
         self,
         credentials: SpotifyCredentials | None = None,
         scopes: Iterable[SpotifyScope | str] | str | None = None,
         cache_handler: CacheHandler | None = None,
-        timeout: float = 10.0,
+        timeout: float = 10.0,  # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 public keyword, in seconds
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
         *,
@@ -54,21 +46,15 @@ class SpotifyClient:
     ) -> None:
         self._scopes = normalize_scopes(scopes)
         self._oauth: SpotifyOAuth | None = None
-        if token_provider is None:
-            configuration = (
-                credentials if credentials is not None else SpotifyCredentials()
+        provider = token_provider
+        if provider is None:
+            self._oauth = _default_oauth(
+                credentials,
+                cache_handler,
+                cache_profile=cache_profile,
+                timeout_seconds=timeout,
             )
-            self._oauth = SpotifyOAuth(
-                configuration,
-                cache_handler=cache_handler
-                if cache_handler is not None
-                else CacheFileHandler(
-                    client_id=configuration.client_id, profile=cache_profile
-                ),
-                timeout=timeout,
-            )
-        provider = token_provider if token_provider is not None else self._oauth
-        assert provider is not None
+            provider = self._oauth
         self._http = SpotifyAPIClient(
             token_provider=provider,
             scopes=self._scopes,
@@ -83,17 +69,6 @@ class SpotifyClient:
             concurrency=concurrency,
         )
 
-    @cached_property
-    def _context(self) -> RequestContext:
-        return RequestContext()
-
-    async def __aenter__(self) -> Self:
-        await self._http.open()
-        return self
-
-    async def __aexit__(self, exc_type, exc, tb) -> None:
-        await self.aclose()
-
     async def aclose(self) -> None:
         try:
             await self._http.close()
@@ -102,6 +77,17 @@ class SpotifyClient:
                 await self._oauth.close()
 
     close = aclose
+
+    async def __aenter__(self) -> Self:
+        await self._http.open()
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb) -> None:
+        await self.aclose()
+
+    @cached_property
+    def _context(self) -> RequestContext:
+        return RequestContext()
 
     @contextmanager
     def retry_hook(self, hook: OnRetryHook) -> Generator[None, None, None]:
@@ -117,8 +103,7 @@ class SpotifyClient:
         *,
         access_token: str | None = None,
         on_retry: OnRetryHook | None = None,
-    ) -> AsyncIterator[None]:
-        """Temporarily set request options for this client and async task."""
+    ) -> AsyncGenerator[None, None]:
         if access_token is not None and not access_token.strip():
             raise ValueError("access_token must not be empty")
         access = (
@@ -138,7 +123,7 @@ class SpotifyClient:
     session = request_context
 
     @asynccontextmanager
-    async def user_token(self, access_token: str) -> AsyncIterator[None]:
+    async def user_token(self, access_token: str) -> AsyncGenerator[None, None]:
         async with self.request_context(access_token=access_token):
             yield
 
@@ -160,7 +145,7 @@ class SpotifyClient:
 
     @cached_property
     def playlists(self) -> Playlists:
-        return Playlists(self)
+        return Playlists(self._http)
 
     @cached_property
     def player(self) -> Player:
@@ -181,3 +166,19 @@ class SpotifyClient:
     @cached_property
     def users(self) -> Users:
         return Users(self._http)
+
+
+def _default_oauth(
+    credentials: SpotifyCredentials | None,
+    cache_handler: CacheHandler | None,
+    *,
+    cache_profile: str,
+    timeout_seconds: float,
+) -> SpotifyOAuth:
+    configuration = credentials if credentials is not None else SpotifyCredentials()
+    cache = (
+        cache_handler
+        if cache_handler is not None
+        else CacheFileHandler(client_id=configuration.client_id, profile=cache_profile)
+    )
+    return SpotifyOAuth(configuration, cache_handler=cache, timeout=timeout_seconds)

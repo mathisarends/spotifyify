@@ -1,6 +1,4 @@
-"""Compatibility exports. Response models now live in spotifyify.models."""
-
-from .models import (
+from spotifyify.models import (
     Album,
     AlbumBase,
     AlbumGroup,
@@ -113,15 +111,15 @@ from .models import (
     UserObjectType,
     VolumePercent,
 )
-from .models import AlbumObjectType as Type9
-from .models import ArtistObjectType as Type
-from .models import AudiobookObjectType as Type8
-from .models import ChapterObjectType as Type10
-from .models import EpisodeObjectType as Type6
-from .models import PlaylistUserObjectType as Type4
-from .models import ShowObjectType as Type7
-from .models import TrackObjectType as Type5
-from .models import UserObjectType as Type2
+from spotifyify.models import AlbumObjectType as Type9
+from spotifyify.models import ArtistObjectType as Type
+from spotifyify.models import AudiobookObjectType as Type8
+from spotifyify.models import ChapterObjectType as Type10
+from spotifyify.models import EpisodeObjectType as Type6
+from spotifyify.models import PlaylistUserObjectType as Type4
+from spotifyify.models import ShowObjectType as Type7
+from spotifyify.models import TrackObjectType as Type5
+from spotifyify.models import UserObjectType as Type2
 
 __all__ = [
     "Album",

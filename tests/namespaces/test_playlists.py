@@ -1,30 +1,39 @@
 import unittest
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import AsyncMock, call
 
-from spotifyify.config import ApiMode
-from spotifyify.exceptions import SpotifyResponseError
-from spotifyify.namespaces.playlists import Playlists
-from spotifyify.schemas import Image, PagingPlaylist, PagingPlaylistTrack, Playlist
+from spotifyify import (
+    ApiMode,
+    Image,
+    PagingPlaylist,
+    PagingPlaylistTrack,
+    Playlist,
+    SpotifyAPIClient,
+    SpotifyResponseError,
+)
+from spotifyify.namespaces import Playlists
 from tests.conftest import paging, playlist, track
 
 
 class TestPlaylists(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.http = AsyncMock()
+        self.http = AsyncMock(spec=SpotifyAPIClient)
         self.http.api_mode = ApiMode.EXTENDED
         self.http.concurrency = 8
-        self.mock_client = MagicMock()
-        self.mock_client.http = self.http
-        self.playlists = Playlists(self.mock_client)
+        self.playlists = Playlists(self.http)
 
     async def test_find(self):
         self.http.get.return_value = {"playlists": paging()}
         result = await self.playlists.find("chill")
         self.assertIsInstance(result, PagingPlaylist)
-        self.http.get.assert_called_once_with(
-            "/search",
-            params={"q": "chill", "type": "playlist", "limit": 10, "offset": 0},
-            require_user=False,
+        self.assertEqual(
+            self.http.get.await_args_list,
+            [
+                call(
+                    "/search",
+                    params={"q": "chill", "type": "playlist", "limit": 10, "offset": 0},
+                    require_user=False,
+                )
+            ],
         )
 
     async def test_get(self):
@@ -49,10 +58,15 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
         self.http.get.return_value = paging(items=[{"item": track()}])
         result = await self.playlists.tracks("p1")
         self.assertIsInstance(result, PagingPlaylistTrack)
-        self.http.get.assert_called_once_with(
-            "/playlists/p1/tracks",
-            params={"limit": 20, "offset": 0},
-            require_user=False,
+        self.assertEqual(
+            self.http.get.await_args_list,
+            [
+                call(
+                    "/playlists/p1/tracks",
+                    params={"limit": 20, "offset": 0},
+                    require_user=False,
+                )
+            ],
         )
 
     async def test_tracks_with_filters(self):
@@ -65,23 +79,25 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
             offset=100,
             additional_types=["track", "episode"],
         )
-        self.http.get.assert_called_once_with(
-            "/playlists/p1/tracks",
-            params={
-                "limit": 50,
-                "offset": 100,
-                "market": "DE",
-                "fields": "items(item(uri))",
-                "additional_types": "track,episode",
-            },
-            require_user=False,
+        self.assertEqual(
+            self.http.get.await_args_list,
+            [
+                call(
+                    "/playlists/p1/tracks",
+                    params={
+                        "limit": 50,
+                        "offset": 100,
+                        "market": "DE",
+                        "fields": "items(item(uri))",
+                        "additional_types": "track,episode",
+                    },
+                    require_user=False,
+                )
+            ],
         )
 
     async def test_create(self):
-        mock_users = AsyncMock()
-        mock_users.me.return_value = MagicMock(id="me123")
-        self.mock_client.users = mock_users
-
+        self.http.get.return_value = {"id": "me123", "type": "user"}
         self.http.post.return_value = playlist(id="new_p", name="New Playlist")
         result = await self.playlists.create("New Playlist", public=True)
         self.assertIsInstance(result, Playlist)
@@ -129,9 +145,14 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
             "p1", ["spotify:track:a", "spotify:track:b"]
         )
         self.assertEqual(result, "snap_replace")
-        self.http.put.assert_called_once_with(
-            "/playlists/p1/items",
-            payload={"uris": ["spotify:track:a", "spotify:track:b"]},
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [
+                call(
+                    "/playlists/p1/items",
+                    payload={"uris": ["spotify:track:a", "spotify:track:b"]},
+                )
+            ],
         )
         self.http.post.assert_not_called()
 
@@ -139,9 +160,9 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
         self.http.put.return_value = {"snapshot_id": "snap_empty"}
         result = await self.playlists.replace("p1", [])
         self.assertEqual(result, "snap_empty")
-        self.http.put.assert_called_once_with(
-            "/playlists/p1/items",
-            payload={"uris": []},
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/playlists/p1/items", payload={"uris": []})],
         )
         self.http.post.assert_not_called()
 
@@ -156,9 +177,9 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
         result = await self.playlists.replace("p1", track_uris)
 
         self.assertEqual(result, "snap_final")
-        self.http.put.assert_called_once_with(
-            "/playlists/p1/items",
-            payload={"uris": track_uris[:100]},
+        self.assertEqual(
+            self.http.put.await_args_list,
+            [call("/playlists/p1/items", payload={"uris": track_uris[:100]})],
         )
         self.http.post.assert_has_calls(
             [

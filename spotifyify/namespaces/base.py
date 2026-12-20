@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from itertools import chain
 from typing import Any
 
 from pydantic import BaseModel
@@ -11,9 +12,8 @@ from spotifyify.exceptions import (
     SpotifyResponseError,
     SpotifyUnsupportedOperation,
 )
-from spotifyify.http.response import list_response, object_response, validate_model
-from spotifyify.utils import coalesce_items
-from spotifyify.validation import spotify_id
+from spotifyify.http import list_response, object_response, validate_model
+from spotifyify.validation import coalesce_items, spotify_id
 
 
 class Resource:
@@ -26,15 +26,16 @@ class Resource:
                 f"{operation} is unavailable in Development Mode. Use api_mode='extended' only for an app with Extended Quota access."
             )
 
-    async def _search(
+    async def _search[T: BaseModel](
         self,
         kind: str,
         query: str,
         *,
+        model: type[T],
         limit: int,
         offset: int,
         market: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> T:
         maximum = 10 if self._http.api_mode == ApiMode.DEVELOPMENT else 50
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Search query must not be empty")
@@ -48,18 +49,17 @@ class Resource:
         }
         if market:
             params["market"] = market
-        data = object_response(
-            await self._http.get("/search", params=params, require_user=False)
-        )
-        return object_response(data.get(f"{kind}s"))
+        data = await self._http.get("/search", params=params, require_user=False)
+        results = object_response(data).get(f"{kind}s")
+        return validate_model(model, object_response(results))
 
     async def _get_many[T: BaseModel](
         self,
         resource: str,
         ids: Iterable[str],
         model: type[T],
-        batch_size: int,
         *,
+        batch_size: int,
         market: str | None = None,
     ) -> list[T | None]:
         values = [spotify_id(value) for value in coalesce_items(ids)]
@@ -94,15 +94,12 @@ class Resource:
                 raise SpotifyResponseError(
                     "Batch response length does not match the requested IDs"
                 )
-            return [
-                validate_model(model, item) if item is not None else None
-                for item in items
-            ]
+            return [_validate_optional(model, item) for item in items]
 
         batches = await bounded_map(
             get_batch, chunks(values, batch_size), concurrency=self._http.concurrency
         )
-        return [item for batch in batches for item in batch]
+        return list(chain.from_iterable(batches))
 
     async def _library_write(
         self, kind: str, ids: Iterable[str], *, remove: bool = False
@@ -132,7 +129,8 @@ class Resource:
                 if modern
                 else {"ids": ",".join(batch)}
             )
-            data = list_response(await self._http.get(path, params=params))
+            response = await self._http.get(path, params=params)
+            data = list_response(response)
             if len(data) != len(batch) or any(
                 type(value) is not bool for value in data
             ):
@@ -141,3 +139,9 @@ class Resource:
                 )
             result.extend(data)
         return result
+
+
+def _validate_optional[T: BaseModel](model: type[T], item: Any) -> T | None:
+    if item is None:
+        return None
+    return validate_model(model, item)
