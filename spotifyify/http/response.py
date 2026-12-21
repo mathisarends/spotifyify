@@ -9,7 +9,7 @@ from spotifyify.exceptions import (
     SpotifyRateLimitError,
     SpotifyResponseError,
 )
-from spotifyify.http.retry_policy import parse_retry_after
+from spotifyify.http.retry import parse_retry_after
 
 logger = logging.getLogger(__name__)
 
