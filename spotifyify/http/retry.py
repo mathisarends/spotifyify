@@ -1,7 +1,11 @@
 import math
 import random
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
+
+import httpx2
 
 from spotifyify.validation import integer
 
@@ -109,6 +113,28 @@ class RetryPolicy:
         return min(
             self.max_backoff_seconds, base + random.uniform(0, base * self.jitter)
         )
+
+
+@dataclass(frozen=True, slots=True)
+class RetryEvent:
+    method: HttpMethod
+    path: str
+    response: httpx2.Response
+    retry_number: int
+    max_retries: int
+    retry_in_seconds: float
+    retry_at: datetime
+
+    @property
+    def status_code(self) -> int:
+        return self.response.status_code
+
+    @property
+    def retry_after(self) -> float:
+        return self.retry_in_seconds
+
+
+type OnRetryHook = Callable[[RetryEvent], Awaitable[None] | None]
 
 
 def _finite_nonnegative(name: str, value: float) -> float:

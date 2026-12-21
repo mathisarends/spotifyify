@@ -7,8 +7,7 @@ from spotifyify.http.response import (
     validate_model,
     validate_response_model,
 )
-from spotifyify.http.retry_event import OnRetryHook, RetryEvent
-from spotifyify.http.retry_policy import HttpMethod, RetryPolicy
+from spotifyify.http.retry import HttpMethod, OnRetryHook, RetryEvent, RetryPolicy
 from spotifyify.http.serialization import (
     JsonPayload,
     QueryParams,

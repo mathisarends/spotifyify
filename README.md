@@ -96,11 +96,12 @@ redirect with `parse_callback_url()` and pass the code to `exchange_code()`.
 Use the same profile in `CacheFileHandler(profile="work", ...)` and
 `SpotifyClient(cache_profile="work")` to keep accounts separate. Tokens are cached
 per client ID and profile under the user's application data directory on Windows
-or `$XDG_CACHE_HOME/spotifyify` on Unix. Cache files are written atomically, with
-owner-only permissions on Unix and inherited user-profile ACLs on Windows. They
-contain unencrypted credentials. Existing project-local caches can be selected
-explicitly with `CacheFileHandler(".cache")`; the client does not import them
-automatically.
+or `$XDG_CACHE_HOME/spotifyify` on Unix.
+
+Cache files are written atomically, with owner-only permissions on Unix and
+inherited user-profile ACLs on Windows. They contain unencrypted credentials.
+Existing project-local caches can be selected explicitly with
+`CacheFileHandler(".cache")`; the client does not import them automatically.
 
 ### Bring your own user token
 
@@ -160,11 +161,13 @@ async for saved in spotify.library.iter_saved_tracks(limit=50):
 ```
 
 Playlist `add()`, `remove()` and `replace()` split large writes into ordered
-requests. These operations are not atomic across requests. If a later request
-fails, `SpotifyBatchError` exposes `completed_items`, `total_items` and the last
-`snapshot_id`; its cause retains the underlying error. Counts refer to processed
-input URIs, not the number of playlist entries removed. Restarting the whole
-operation can duplicate already applied changes, so recover using that progress.
+requests. These operations are not atomic across requests.
+
+If a later request fails, `SpotifyBatchError` exposes `completed_items`,
+`total_items` and the last `snapshot_id`; its cause retains the underlying error.
+Counts refer to processed input URIs, not the number of playlist entries removed.
+Restarting the whole operation can duplicate already applied changes, so recover
+using that progress.
 
 The `SpotifyClient` class is the entry point. It exposes all Spotify resources as lazy-loaded namespace properties. Request methods are awaited; iter_* methods are consumed with async for.
 

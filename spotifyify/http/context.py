@@ -1,7 +1,7 @@
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
-from spotifyify.http.retry_event import OnRetryHook
+from spotifyify.http.retry import OnRetryHook
 
 
 @dataclass(frozen=True, slots=True)

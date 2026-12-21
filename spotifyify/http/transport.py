@@ -10,8 +10,12 @@ import httpx2
 
 from spotifyify.exceptions import SpotifyTransportError
 from spotifyify.http.context import RequestContext, default_context
-from spotifyify.http.retry_event import RetryEvent
-from spotifyify.http.retry_policy import HttpMethod, RetryDecision, RetryPolicy
+from spotifyify.http.retry import (
+    HttpMethod,
+    RetryDecision,
+    RetryEvent,
+    RetryPolicy,
+)
 from spotifyify.http.serialization import SerializedJsonPayload
 
 logger = logging.getLogger(__name__)
