@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- `SpotifyAPIError` and `SpotifyRateLimitError` no longer accept `details=None`.
+  Omit the argument instead. They accept any mapping and copy it, and
+  `error.details` is still a `dict`.
+
 ### Changed
 
 - A closed `SpotifyAPIClient` raises `SpotifyClientClosedError`. It subclasses

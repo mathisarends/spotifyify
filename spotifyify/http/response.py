@@ -44,13 +44,13 @@ def parse_response(
         if response.status_code == 429:
             raise SpotifyRateLimitError(
                 message,
-                data if isinstance(data, dict) else None,
+                data if isinstance(data, dict) else {},
                 retry_after=parse_retry_after(response.headers.get("Retry-After")),
             )
         raise SpotifyAPIError(
             response.status_code,
             message,
-            data if isinstance(data, dict) else None,
+            data if isinstance(data, dict) else {},
         )
 
     if not response.content:
