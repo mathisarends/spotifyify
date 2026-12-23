@@ -1,4 +1,6 @@
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 
 class SpotifyError(Exception):
@@ -7,11 +9,11 @@ class SpotifyError(Exception):
 
 class SpotifyAPIError(SpotifyError):
     def __init__(
-        self, status_code: int, message: str, details: dict | None = None
+        self, status_code: int, message: str, details: Mapping[str, Any] = {}
     ) -> None:
         self.status_code = status_code
         self.message = message
-        self.details = details if details is not None else {}
+        self.details = dict(details)
         super().__init__(f"{status_code}: {message}")
 
 
@@ -19,7 +21,7 @@ class SpotifyRateLimitError(SpotifyAPIError):
     def __init__(
         self,
         message: str,
-        details: dict | None = None,
+        details: Mapping[str, Any] = {},
         *,
         retry_after: float | None = None,
     ) -> None:

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- `SpotifyAPIError` and `SpotifyRateLimitError` no longer accept `details=None`.
+  Omit the argument instead. They accept any mapping and copy it, and
+  `error.details` is still a `dict`.
+
 ### Changed
 
 - A closed `SpotifyAPIClient` raises `SpotifyClientClosedError`. It subclasses
@@ -30,7 +36,7 @@
   `spotifyify.models.common` is now `spotifyify.models.primitives`. Unused
   batching helpers were removed. Public imports from `spotifyify`,
   `spotifyify.models` and `spotifyify.schemas` are unchanged.
-- [Smelt](https://github.com/mathisarends/smelt) 0.33.0 enforces the layers,
+- [Smelt](https://github.com/mathisarends/smelt) 0.34.0 enforces the layers,
   package APIs and conventions in `smelt.yml`, extending the shared house policy.
   prek runs Ruff, Pyright and Smelt from `uv.lock` in the commit hook and in CI.
   Smelt also keeps word budgets for `README.md` and `docs/`. It also reports

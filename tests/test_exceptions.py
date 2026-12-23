@@ -28,6 +28,11 @@ class TestExceptions(unittest.TestCase):
         err = SpotifyAPIError(500, "Server error")
         self.assertEqual(err.details, {})
 
+    def test_changing_default_details_does_not_affect_other_errors(self):
+        SpotifyAPIError(500, "Server error").details["reason"] = "changed"
+
+        self.assertEqual(SpotifyAPIError(500, "Server error").details, {})
+
     def test_rate_limit_error_attributes(self):
         err = SpotifyRateLimitError(
             "rate limited",
