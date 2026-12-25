@@ -141,9 +141,6 @@ ignore:
     reason: >-
       Every credential is optional on purpose: each authorization flow needs a
       different subset, and SpotifyOAuth names the missing one when a flow needs it.
-  - rule: modeling/mutually-exclusive-boolean-parameters
-    paths: [spotifyify/namespaces/playlists.py]
-    reason: Spotify's API takes public and collaborative as separate payload fields.
   - rule: modeling/prefer-error-name
     paths: [spotifyify/exceptions.py]
     reason: spotifyify.exceptions is a published import path.
