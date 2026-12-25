@@ -174,7 +174,7 @@ class SpotifyOAuth:
         client_secret = self.credentials.client_secret
         if not client_id or not client_secret:
             raise SpotifyAuthError("Missing SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET")
-        raw = f"{client_id}:{client_secret.get_secret_value()}".encode("utf-8")
+        raw = f"{client_id}:{client_secret.get_secret_value()}".encode()
         encoded = base64.b64encode(raw).decode("ascii")
         return {"Authorization": f"Basic {encoded}"}
 

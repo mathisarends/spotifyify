@@ -22,12 +22,14 @@ async def test_ambiguous_reorder_failure_is_not_replayed():
         requests.append(request)
         return httpx2.Response(503, json={"error": {"message": "ambiguous failure"}})
 
-    async with SpotifyClient(
-        transport=httpx2.MockTransport(respond), retry_backoff_seconds=0
-    ) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyAPIError):
-                await spotify.playlists.reorder("p", range_start=0, insert_before=3)
+    async with (
+        SpotifyClient(
+            transport=httpx2.MockTransport(respond), retry_backoff_seconds=0
+        ) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyAPIError):
+            await spotify.playlists.reorder("p", range_start=0, insert_before=3)
     assert len(requests) == 1
 
 
@@ -41,15 +43,17 @@ async def test_network_and_contract_failures_have_library_error_types():
             with pytest.raises(SpotifyTransportError):
                 await spotify.tracks.get("t")
 
-    async with SpotifyClient(
-        transport=httpx2.MockTransport(
-            lambda request: httpx2.Response(200, text="unexpected")
-        )
-    ) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyResponseError):
-                await spotify.tracks.get("t")
-            await spotify.player.pause()
+    async with (
+        SpotifyClient(
+            transport=httpx2.MockTransport(
+                lambda request: httpx2.Response(200, text="unexpected")
+            )
+        ) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyResponseError):
+            await spotify.tracks.get("t")
+        await spotify.player.pause()
 
 
 @pytest.mark.asyncio

@@ -45,6 +45,7 @@ Always use complete type hints for fixtures and test functions:
 def executor(registry: ToolRegistry) -> ToolExecutor:
     return ToolExecutor(registry)
 
+
 @pytest.mark.asyncio
 async def test_feature(self, executor: ToolExecutor) -> None:
     result = await executor.execute("action", {})
@@ -60,6 +61,7 @@ class TestPydanticConversion:
     async def test_simple_model(self): ...
     async def test_nested_model(self): ...
 
+
 class TestEnumConversion:
     async def test_standalone_enum(self): ...
     async def test_invalid_value(self): ...
@@ -74,6 +76,7 @@ Test names describe what is being tested — no comments or docstrings needed:
 async def test_pydantic_with_nested_optional(self): ...
 async def test_invalid_enum_value(self): ...
 
+
 # Bad
 async def test_case_1(self): ...
 async def test_model(self): ...
@@ -87,6 +90,7 @@ Define test models and fixtures at module level:
 class Priority(str, Enum):
     LOW = "low"
     MEDIUM = "medium"
+
 
 class Task(BaseModel):
     title: str

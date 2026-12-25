@@ -29,29 +29,31 @@ async def test_tokens_and_hooks_are_isolated_between_clients_and_tasks():
     provider = AsyncMock(spec=AccessTokenProvider)
     provider.get_access_token.return_value = "provider-token"
     first_events, second_events = [], []
-    async with SpotifyClient(
-        token_provider=provider,
-        transport=httpx2.MockTransport(respond),
-        retry_backoff_seconds=0,
-    ) as first:
-        async with SpotifyClient(
+    async with (
+        SpotifyClient(
             token_provider=provider,
             transport=httpx2.MockTransport(respond),
             retry_backoff_seconds=0,
-        ) as second:
-            async with first.request_context(
-                access_token="first", on_retry=first_events.append
+        ) as first,
+        SpotifyClient(
+            token_provider=provider,
+            transport=httpx2.MockTransport(respond),
+            retry_backoff_seconds=0,
+        ) as second,
+    ):
+        async with first.request_context(
+            access_token="first", on_retry=first_events.append
+        ):
+            await second.tracks.get("t")
+            async with second.request_context(
+                access_token="second", on_retry=second_events.append
             ):
-                await second.tracks.get("t")
-                async with second.request_context(
-                    access_token="second", on_retry=second_events.append
-                ):
-                    await asyncio.gather(first.tracks.get("t"), second.tracks.get("t"))
-            assert "Bearer provider-token" in seen
-            assert len(first_events) == len(second_events) == 1
-            assert provider.get_access_token.await_count == 1
-            seen.clear()
-            await asyncio.gather(first.tracks.get("t"), second.tracks.get("t"))
+                await asyncio.gather(first.tracks.get("t"), second.tracks.get("t"))
+        assert "Bearer provider-token" in seen
+        assert len(first_events) == len(second_events) == 1
+        assert provider.get_access_token.await_count == 1
+        seen.clear()
+        await asyncio.gather(first.tracks.get("t"), second.tracks.get("t"))
     assert seen == ["Bearer provider-token"] * 2
     assert provider.get_access_token.await_count == 3
 

@@ -7,9 +7,11 @@ from spotifyify.http import list_response, object_response, validate_model
 from spotifyify.models import Artist, CursorPagingSimplifiedArtist, PublicUser, User
 from spotifyify.namespaces.base import Resource
 from spotifyify.pagination import iter_cursor_items
-from spotifyify.validation import coalesce_items
-from spotifyify.validation import page as validate_page
-from spotifyify.validation import spotify_id as validate_id
+from spotifyify.validation import (
+    coalesce_items,
+    page as validate_page,
+    spotify_id as validate_id,
+)
 
 
 class Users(Resource):

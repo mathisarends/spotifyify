@@ -66,6 +66,7 @@ from spotifyify import SpotifyCredentials
 from spotifyify.cache_handler import CacheFileHandler
 from spotifyify.oauth2 import SpotifyOAuth, capture_local_code
 
+
 async def login():
     credentials = SpotifyCredentials()
     if not credentials.redirect_uri:
@@ -84,6 +85,7 @@ async def login():
         await oauth.exchange_code(code, scope=scopes)
     finally:
         await oauth.close()
+
 
 asyncio.run(login())
 ```
@@ -125,11 +127,13 @@ async with SpotifyClient() as spotify:
 import asyncio
 from spotifyify import SpotifyClient, SpotifyScope
 
+
 async def main():
     async with SpotifyClient(scopes=[SpotifyScope.USER_READ_PLAYBACK_STATE]) as sp:
         state = await sp.player.state()
         if state and state.item:
             print(f"Now playing: {state.item.name}")
+
 
 asyncio.run(main())
 ```
@@ -323,6 +327,7 @@ the planned retry time in UTC:
 ```python
 from spotifyify import RetryEvent
 
+
 async def on_retry(event: RetryEvent) -> None:
     await sse_bus.emit(
         conversation_id,
@@ -334,6 +339,7 @@ async def on_retry(event: RetryEvent) -> None:
             "retry_at": event.retry_at.isoformat(),
         },
     )
+
 
 async with spotify.request_context(on_retry=on_retry):
     track = await spotify.tracks.get(track_id)
@@ -363,7 +369,9 @@ except SpotifyRateLimitError as exc:
 Request-scoped options can be combined without nested context managers:
 
 ```python
-async with spotify.request_context(access_token=end_user_access_token, on_retry=on_retry):
+async with spotify.request_context(
+    access_token=end_user_access_token, on_retry=on_retry
+):
     me = await spotify.users.me()
 ```
 

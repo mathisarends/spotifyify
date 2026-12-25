@@ -3,21 +3,25 @@ from spotifyify.models import (
     AlbumBase,
     AlbumGroup,
     AlbumObjectType,
+    AlbumObjectType as Type9,
     AlbumRestriction,
     AlbumType,
     Artist,
     ArtistDiscographyAlbum,
     ArtistObjectType,
+    ArtistObjectType as Type,
     AudioAnalysis,
     AudioAnalysisTrack,
     Audiobook,
     AudiobookBase,
     AudiobookObjectType,
+    AudiobookObjectType as Type8,
     Author,
     Category,
     Chapter,
     ChapterBase,
     ChapterObjectType,
+    ChapterObjectType as Type10,
     ChapterRestriction,
     Confidence,
     Context,
@@ -31,6 +35,7 @@ from spotifyify.models import (
     Episode,
     EpisodeBase,
     EpisodeObjectType,
+    EpisodeObjectType as Type6,
     EpisodeRestriction,
     Error,
     ExplicitContentSettings,
@@ -78,6 +83,7 @@ from spotifyify.models import (
     PlaylistTracksRef,
     PlaylistUser,
     PlaylistUserObjectType,
+    PlaylistUserObjectType as Type4,
     PublicUser,
     Queue,
     Reason,
@@ -92,6 +98,7 @@ from spotifyify.models import (
     Show,
     ShowBase,
     ShowObjectType,
+    ShowObjectType as Type7,
     SimplifiedAlbum,
     SimplifiedArtist,
     SimplifiedAudiobook,
@@ -106,20 +113,13 @@ from spotifyify.models import (
     TimeSignatureValue,
     Track,
     TrackObjectType,
+    TrackObjectType as Type5,
     TrackRestriction,
     User,
     UserObjectType,
+    UserObjectType as Type2,
     VolumePercent,
 )
-from spotifyify.models import AlbumObjectType as Type9
-from spotifyify.models import ArtistObjectType as Type
-from spotifyify.models import AudiobookObjectType as Type8
-from spotifyify.models import ChapterObjectType as Type10
-from spotifyify.models import EpisodeObjectType as Type6
-from spotifyify.models import PlaylistUserObjectType as Type4
-from spotifyify.models import ShowObjectType as Type7
-from spotifyify.models import TrackObjectType as Type5
-from spotifyify.models import UserObjectType as Type2
 
 __all__ = [
     "Album",
@@ -231,7 +231,6 @@ __all__ = [
     "TrackObjectType",
     "TrackRestriction",
     "Type",
-    "Type10",
     "Type2",
     "Type4",
     "Type5",
@@ -239,6 +238,7 @@ __all__ = [
     "Type7",
     "Type8",
     "Type9",
+    "Type10",
     "User",
     "UserObjectType",
     "VolumePercent",

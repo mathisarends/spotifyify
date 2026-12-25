@@ -71,15 +71,17 @@ def test_playlist_contracts_normalize_without_losing_compatibility(
 
 @pytest.mark.asyncio
 async def test_field_projection_does_not_require_omitted_metadata_or_discriminator():
-    async with SpotifyClient(
-        transport=httpx2.MockTransport(
-            lambda request: httpx2.Response(
-                200, json={"items": [{"item": {"uri": "spotify:track:t"}}]}
+    async with (
+        SpotifyClient(
+            transport=httpx2.MockTransport(
+                lambda request: httpx2.Response(
+                    200, json={"items": [{"item": {"uri": "spotify:track:t"}}]}
+                )
             )
-        )
-    ) as spotify:
-        async with spotify.session(access_token="external"):
-            page = await spotify.playlists.items("p", fields="items(item(uri))")
+        ) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        page = await spotify.playlists.items("p", fields="items(item(uri))")
     assert page.total is None
     assert page.items[0].item["uri"] == "spotify:track:t"
 

@@ -77,18 +77,9 @@ async def main() -> None:
 
         retry_after = event.response.headers.get("Retry-After", "<missing>")
         print(
-            "[retry #{count}] status={status} retry={retry}/{max_retries} "
-            "sleep={sleep:.2f}s retry_after={retry_after} retry_at={retry_at} "
-            "path={path}".format(
-                count=retry_events,
-                status=event.status_code,
-                retry=event.retry_number,
-                max_retries=event.max_retries,
-                sleep=event.retry_after,
-                retry_after=retry_after,
-                retry_at=event.retry_at.isoformat(),
-                path=event.path,
-            ),
+            f"[retry #{retry_events}] status={event.status_code} retry={event.retry_number}/{event.max_retries} "
+            f"sleep={event.retry_after:.2f}s retry_after={retry_after} retry_at={event.retry_at.isoformat()} "
+            f"path={event.path}",
             flush=True,
         )
 
@@ -101,12 +92,8 @@ async def main() -> None:
                     stats.failed += 1
                     stats.final_rate_limits += 1
                 print(
-                    "[final 429] retry_after={retry_after} retry_at={retry_at} "
-                    "message={message}".format(
-                        retry_after=exc.retry_after,
-                        retry_at=exc.retry_at.isoformat() if exc.retry_at else None,
-                        message=exc.message,
-                    ),
+                    f"[final 429] retry_after={exc.retry_after} retry_at={exc.retry_at.isoformat() if exc.retry_at else None} "
+                    f"message={exc.message}",
                     flush=True,
                 )
             except SpotifyAPIError:
@@ -119,15 +106,8 @@ async def main() -> None:
             if index % 25 == 0 or index == args.total:
                 async with stats_lock:
                     print(
-                        "[progress] scheduled={index}/{total} ok={ok} "
-                        "failed={failed} final_429={rate_limits} retries={retries}".format(
-                            index=index,
-                            total=args.total,
-                            ok=stats.completed,
-                            failed=stats.failed,
-                            rate_limits=stats.final_rate_limits,
-                            retries=stats.retry_events,
-                        ),
+                        f"[progress] scheduled={index}/{args.total} ok={stats.completed} "
+                        f"failed={stats.failed} final_429={stats.final_rate_limits} retries={stats.retry_events}",
                         flush=True,
                     )
 
@@ -143,22 +123,19 @@ async def main() -> None:
         flush=True,
     )
 
-    async with SpotifyClient(
-        max_retries=args.max_retries,
-        retry_backoff_seconds=args.retry_backoff_seconds,
-    ) as sp:
-        async with sp.session(on_retry=on_retry):
-            await asyncio.gather(
-                *(fetch_once(sp, index) for index in range(1, args.total + 1)),
-            )
+    async with (
+        SpotifyClient(
+            max_retries=args.max_retries,
+            retry_backoff_seconds=args.retry_backoff_seconds,
+        ) as sp,
+        sp.session(on_retry=on_retry),
+    ):
+        await asyncio.gather(
+            *(fetch_once(sp, index) for index in range(1, args.total + 1)),
+        )
 
     print(
-        "Done: ok={ok} failed={failed} final_429={rate_limits} retry_events={retries}".format(
-            ok=stats.completed,
-            failed=stats.failed,
-            rate_limits=stats.final_rate_limits,
-            retries=stats.retry_events,
-        ),
+        f"Done: ok={stats.completed} failed={stats.failed} final_429={stats.final_rate_limits} retry_events={stats.retry_events}",
     )
 
 

@@ -90,7 +90,7 @@ class SpotifyClient:
         return RequestContext()
 
     @contextmanager
-    def retry_hook(self, hook: OnRetryHook) -> Generator[None, None, None]:
+    def retry_hook(self, hook: OnRetryHook) -> Generator[None]:
         token = self._context.on_retry.set(hook)
         try:
             yield
@@ -103,7 +103,7 @@ class SpotifyClient:
         *,
         access_token: str | None = None,
         on_retry: OnRetryHook | None = None,
-    ) -> AsyncGenerator[None, None]:
+    ) -> AsyncGenerator[None]:
         if access_token is not None and not access_token.strip():
             raise ValueError("access_token must not be empty")
         access = (
@@ -123,7 +123,7 @@ class SpotifyClient:
     session = request_context
 
     @asynccontextmanager
-    async def user_token(self, access_token: str) -> AsyncGenerator[None, None]:
+    async def user_token(self, access_token: str) -> AsyncGenerator[None]:
         async with self.request_context(access_token=access_token):
             yield
 

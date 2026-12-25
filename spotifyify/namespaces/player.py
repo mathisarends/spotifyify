@@ -11,13 +11,15 @@ from spotifyify.models import (
     PlayHistory,
 )
 from spotifyify.pagination import iter_cursor_items
-from spotifyify.validation import coalesce_items
-from spotifyify.validation import integer as validate_integer
-from spotifyify.validation import market as validate_market
-from spotifyify.validation import page as validate_page
-from spotifyify.validation import playback_offset as validate_offset
-from spotifyify.validation import spotify_id as validate_id
-from spotifyify.validation import uri as validate_uri
+from spotifyify.validation import (
+    coalesce_items,
+    integer as validate_integer,
+    market as validate_market,
+    page as validate_page,
+    playback_offset as validate_offset,
+    spotify_id as validate_id,
+    uri as validate_uri,
+)
 
 
 class Player:
