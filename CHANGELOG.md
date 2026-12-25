@@ -20,6 +20,11 @@
   `users.iter_following()` accepts `type` and `after` as declared keywords.
   Other keywords raise `TypeError`; use `playlists.items(fields=...)` for
   field projections.
+- `Confidence`, `HTTPStatusCode`, `MusicalKeyValue`, `TimeSignatureValue` and
+  `VolumePercent` are declared with `type`. Validation is unchanged. Generated JSON
+  schemas list them under `$defs`; read `Confidence.__value__` for the annotated type.
+- `AccessTokenProvider.get_access_token()` declares keyword-only parameters, which is
+  how the client has always called it. Existing providers still match.
 - `RetryPolicy` names the invalid argument when a backoff, wait or jitter value
   is negative or not finite.
 
@@ -36,9 +41,10 @@
   `spotifyify.models.common` is now `spotifyify.models.primitives`. Unused
   batching helpers were removed. Public imports from `spotifyify`,
   `spotifyify.models` and `spotifyify.schemas` are unchanged.
-- [Smelt](https://github.com/mathisarends/smelt) 0.34.0 enforces the layers,
-  package APIs and conventions in `smelt.yml`, extending the shared house policy.
-  prek runs Ruff, Pyright and Smelt from `uv.lock` in the commit hook and in CI.
+- [Smelt](https://github.com/mathisarends/smelt) 0.36.0 enforces the layers,
+  package APIs and conventions in `smelt.yml`. `smelt.yml` and the Ruff settings
+  extend the shared Smelt Policy in `.smelt/`. prek runs Pyright and `smelt verify`
+  from `uv.lock` in the commit hook and in CI.
   Smelt also keeps word budgets for `README.md` and `docs/`. It also reports
   duplicate enums and `Annotated` types, mutually exclusive flags, mutable fields
   on frozen models and discriminators not named `type`.
