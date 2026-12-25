@@ -1,4 +1,7 @@
-"""Standalone stdio MCP server. Run with: uv run --group examples python examples/mcp/mcp_server.py"""
+"""Standalone stdio MCP server.
+
+Run with: uv run --group examples python examples/mcp/mcp_server.py
+"""
 
 import os
 from collections.abc import AsyncIterator
@@ -18,7 +21,7 @@ class AppContext:
 
 
 @asynccontextmanager
-async def lifespan(server: MCPServer) -> AsyncIterator[AppContext]:
+async def lifespan(_server: MCPServer) -> AsyncIterator[AppContext]:
     async with SpotifyClient(
         scopes=[
             SpotifyScope.USER_READ_PLAYBACK_STATE,

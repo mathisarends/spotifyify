@@ -22,9 +22,8 @@ async def main() -> None:
         for pl in my_playlists.items or []:
             if pl is None:
                 continue
-            print(
-                f"  {pl.name} — {pl.items.total if pl.items else 0} items, public: {pl.public}"
-            )
+            item_count = pl.items.total if pl.items else 0
+            print(f"  {pl.name} — {item_count} items, public: {pl.public}")
 
         if my_playlists.items:
             first = my_playlists.items[0]

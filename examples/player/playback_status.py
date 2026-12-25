@@ -22,9 +22,9 @@ async def main() -> None:
         if state and state.item:
             item = state.item
             print(f"\nNow playing: {item.name}")
-            print(
-                f"  Progress: {(state.progress_ms or 0) // 1000}s / {(item.duration_ms or 0) // 1000}s"
-            )
+            progress_seconds = (state.progress_ms or 0) // 1000
+            duration_seconds = (item.duration_ms or 0) // 1000
+            print(f"  Progress: {progress_seconds}s / {duration_seconds}s")
             print(f"  Shuffle: {state.shuffle_state}, Repeat: {state.repeat_state}")
         else:
             print("\nNo active playback")

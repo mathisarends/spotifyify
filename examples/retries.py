@@ -13,7 +13,7 @@ Increase --total and --concurrency if Spotify does not rate-limit your app.
 import argparse
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from spotifyify import RetryEvent, SpotifyAPIError, SpotifyClient, SpotifyRateLimitError
 
@@ -77,9 +77,10 @@ async def main() -> None:
 
         retry_after = event.response.headers.get("Retry-After", "<missing>")
         print(
-            f"[retry #{retry_events}] status={event.status_code} retry={event.retry_number}/{event.max_retries} "
-            f"sleep={event.retry_after:.2f}s retry_after={retry_after} retry_at={event.retry_at.isoformat()} "
-            f"path={event.path}",
+            f"[retry #{retry_events}] status={event.status_code} "
+            f"retry={event.retry_number}/{event.max_retries} "
+            f"sleep={event.retry_after:.2f}s retry_after={retry_after} "
+            f"retry_at={event.retry_at.isoformat()} path={event.path}",
             flush=True,
         )
 
@@ -91,9 +92,10 @@ async def main() -> None:
                 async with stats_lock:
                     stats.failed += 1
                     stats.final_rate_limits += 1
+                retry_at = exc.retry_at.isoformat() if exc.retry_at else None
                 print(
-                    f"[final 429] retry_after={exc.retry_after} retry_at={exc.retry_at.isoformat() if exc.retry_at else None} "
-                    f"message={exc.message}",
+                    f"[final 429] retry_after={exc.retry_after} "
+                    f"retry_at={retry_at} message={exc.message}",
                     flush=True,
                 )
             except SpotifyAPIError:
@@ -106,20 +108,18 @@ async def main() -> None:
             if index % 25 == 0 or index == args.total:
                 async with stats_lock:
                     print(
-                        f"[progress] scheduled={index}/{args.total} ok={stats.completed} "
-                        f"failed={stats.failed} final_429={stats.final_rate_limits} retries={stats.retry_events}",
+                        f"[progress] scheduled={index}/{args.total} "
+                        f"ok={stats.completed} failed={stats.failed} "
+                        f"final_429={stats.final_rate_limits} "
+                        f"retries={stats.retry_events}",
                         flush=True,
                     )
 
+    started = datetime.now(UTC).isoformat(timespec="seconds")
     print(
-        "Starting retry demo at {started}: total={total} concurrency={concurrency} "
-        "max_retries={max_retries} track_id={track_id}".format(
-            started=datetime.now().isoformat(timespec="seconds"),
-            total=args.total,
-            concurrency=args.concurrency,
-            max_retries=args.max_retries,
-            track_id=args.track_id,
-        ),
+        f"Starting retry demo at {started}: total={args.total} "
+        f"concurrency={args.concurrency} max_retries={args.max_retries} "
+        f"track_id={args.track_id}",
         flush=True,
     )
 
@@ -135,7 +135,8 @@ async def main() -> None:
         )
 
     print(
-        f"Done: ok={stats.completed} failed={stats.failed} final_429={stats.final_rate_limits} retry_events={stats.retry_events}",
+        f"Done: ok={stats.completed} failed={stats.failed} "
+        f"final_429={stats.final_rate_limits} retry_events={stats.retry_events}",
     )
 
 
