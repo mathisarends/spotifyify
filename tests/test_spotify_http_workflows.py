@@ -62,9 +62,7 @@ async def test_network_and_contract_failures_have_library_error_types():
 @pytest.mark.parametrize(
     ("payload", "headers"),
     [
-        pytest.param(
-            {"error": {"reason": "QUOTA_EXCEEDED"}}, {}, id="quota-exhausted"
-        ),
+        pytest.param({"error": {"reason": "QUOTA_EXCEEDED"}}, {}, id="quota-exhausted"),
         pytest.param(
             {"error": {"message": "later"}},
             {"Retry-After": "3600"},

@@ -18,7 +18,9 @@ EXAMPLE_SERVER = (
 
 @pytest.mark.asyncio
 async def test_example_starts_and_exposes_tools_over_stdio():
-    parameters = StdioServerParameters(command=sys.executable, args=[str(EXAMPLE_SERVER)])
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(EXAMPLE_SERVER)]
+    )
     async with (
         asyncio.timeout(30),
         stdio_client(parameters) as (reader, writer),

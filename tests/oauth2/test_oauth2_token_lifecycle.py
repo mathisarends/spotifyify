@@ -35,7 +35,10 @@ async def test_repeated_scoped_requests_reuse_the_grant(oauth):
     oauth._save_token(user_token())
     oauth._request_token = AsyncMock(side_effect=AssertionError("Unexpected refresh"))
     for _ in range(3):
-        assert await oauth.get_access_token(require_user=True, scope="user-library-read") == "user-token"
+        assert (
+            await oauth.get_access_token(require_user=True, scope="user-library-read")
+            == "user-token"
+        )
     assert oauth.credentials.access_token is None
 
 
@@ -76,7 +79,10 @@ async def test_concurrent_requests_share_one_refresh_and_keep_missing_metadata(o
     oauth._request_token = AsyncMock(side_effect=refresh)
     assert (
         await asyncio.gather(
-            *(oauth.get_access_token(require_user=True, scope="user-library-read") for _ in range(8))
+            *(
+                oauth.get_access_token(require_user=True, scope="user-library-read")
+                for _ in range(8)
+            )
         )
         == ["renewed"] * 8
     )
