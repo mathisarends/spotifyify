@@ -35,7 +35,8 @@ def main() -> None:
         return
     if version("datamodel-code-generator") != metadata["generator_version"]:
         raise SystemExit(
-            "Use the pinned schema tool group: uv run --group schema python tools/generate_models.py"
+            "Use the pinned schema tool group: "
+            "uv run --group schema python tools/generate_models.py"
         )
     output = args.output.resolve()
     if output.is_relative_to(ROOT / "spotifyify"):

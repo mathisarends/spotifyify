@@ -27,13 +27,14 @@ from spotifyify.validation import normalize_scopes
 
 
 class SpotifyClient:
-    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public constructor keywords
+    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public API
     def __init__(
         self,
         credentials: SpotifyCredentials | None = None,
         scopes: Iterable[SpotifyScope | str] | str | None = None,
         cache_handler: CacheHandler | None = None,
-        timeout: float = 10.0,  # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 public keyword, in seconds
+        # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
+        timeout: float = 10.0,
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
         *,

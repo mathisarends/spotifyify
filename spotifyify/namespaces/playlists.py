@@ -146,7 +146,6 @@ class Playlists(Resource):
             user_id = validate_id(user_id)
         if not name.strip():
             raise ValueError("Playlist name must not be empty")
-        # smelt: ignore-next[modeling/mutually-exclusive-boolean-parameters] -- separate Web API payload fields
         if public and collaborative:
             raise ValueError("Collaborative playlists must be private")
         if self._http.api_mode == ApiMode.DEVELOPMENT:
