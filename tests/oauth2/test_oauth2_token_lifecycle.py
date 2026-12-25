@@ -35,7 +35,10 @@ async def test_repeated_scoped_requests_reuse_the_grant(oauth):
     oauth._save_token(user_token())
     oauth._request_token = AsyncMock(side_effect=AssertionError("Unexpected refresh"))
     for _ in range(3):
-        assert await oauth.get_access_token(True, "user-library-read") == "user-token"
+        assert (
+            await oauth.get_access_token(require_user=True, scope="user-library-read")
+            == "user-token"
+        )
     assert oauth.credentials.access_token is None
 
 
@@ -47,11 +50,11 @@ async def test_public_query_then_private_query_authorizes_a_user(oauth):
             "expires_at": FAR_FUTURE,
         }
     )
-    assert await oauth.get_access_token(False) == "app-token"
+    assert await oauth.get_access_token(require_user=False) == "app-token"
     with pytest.raises(SpotifyAuthError, match="User authorization required"):
-        await oauth.get_access_token(True)
+        await oauth.get_access_token(require_user=True)
     oauth._save_token(user_token())
-    assert await oauth.get_access_token(True) == "user-token"
+    assert await oauth.get_access_token(require_user=True) == "user-token"
 
 
 @pytest.mark.asyncio
@@ -61,7 +64,7 @@ async def test_new_scopes_require_consent_and_preserve_previous_grants(oauth):
         side_effect=AssertionError("Refresh cannot add scopes")
     )
     with pytest.raises(SpotifyAuthError, match="user-library-modify"):
-        await oauth.get_access_token(True, "user-library-modify")
+        await oauth.get_access_token(require_user=True, scope="user-library-modify")
     assert oauth.token_info.scope == "user-library-read"
 
 
@@ -76,7 +79,10 @@ async def test_concurrent_requests_share_one_refresh_and_keep_missing_metadata(o
     oauth._request_token = AsyncMock(side_effect=refresh)
     assert (
         await asyncio.gather(
-            *(oauth.get_access_token(True, "user-library-read") for _ in range(8))
+            *(
+                oauth.get_access_token(require_user=True, scope="user-library-read")
+                for _ in range(8)
+            )
         )
         == ["renewed"] * 8
     )
@@ -94,9 +100,9 @@ async def test_app_token_is_not_persisted_over_a_user_grant(oauth):
             "expires_at": FAR_FUTURE,
         }
     )
-    await oauth.get_access_token(False, "user-library-modify")
+    await oauth.get_access_token(require_user=False, scope="user-library-modify")
     assert oauth.cache_handler.get_cached_token() is None
-    await oauth.get_access_token(False, "user-library-modify")
+    await oauth.get_access_token(require_user=False, scope="user-library-modify")
     assert oauth._request_token.await_count == 1
 
 
@@ -136,5 +142,5 @@ async def test_revoked_environment_refresh_is_not_retried_by_the_next_request(
 ):
     for _ in range(2):
         with pytest.raises(SpotifyAuthError):
-            await environment_refresh_oauth.get_access_token(True)
+            await environment_refresh_oauth.get_access_token(require_user=True)
     assert len(revoked_endpoint.requests) == 1

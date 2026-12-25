@@ -13,7 +13,7 @@ from spotifyify.http.retry import parse_retry_after
 
 logger = logging.getLogger(__name__)
 
-JsonResponse = dict[str, Any] | list[Any] | None
+type JsonResponse = dict[str, Any] | list[Any] | None
 
 
 def parse_response(

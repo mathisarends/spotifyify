@@ -1,6 +1,7 @@
 # Repository conventions
 
-Use `uv run smelt context <path> --guide` for the rules that apply to a module.
+Write code in the style of its neighbors, then run `uv run smelt check --changed`
+and fix the findings.
 
 - spotifyify is a typed async client for the Spotify Web API. Resource
   namespaces build requests, `spotifyify/client.py` sends them through
@@ -27,7 +28,8 @@ uv run prek run --all-files
 uv run pytest
 ```
 
-`prek` runs Ruff, Pyright and Smelt from `uv.lock`. Give every `noqa` and
-`type: ignore` a reason. Use `# smelt: ignore[family/rule-name] -- reason` for
-an inline Smelt exception. Do not relax `smelt.yml` or record debt to pass a
-check.
+`prek` runs Pyright and `smelt verify`, which covers Ruff and Smelt. Never edit the
+managed copies in `.smelt/`; deviations belong in `smelt.yml` and `pyproject.toml`.
+Give every `noqa` and `type: ignore` a reason. Use
+`# smelt: ignore[family/rule-name] -- reason` for an inline Smelt exception. Do not
+relax `smelt.yml` or record debt to pass a check.

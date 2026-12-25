@@ -75,12 +75,18 @@ async def test_explicit_exchange_refresh_and_revocation_use_real_oauth_serializa
     oauth, token_endpoint, clock
 ):
     await oauth.exchange_code("code", scope="user-library-read")
-    assert await oauth.get_access_token(True, "user-library-read") == "token-1"
+    assert (
+        await oauth.get_access_token(require_user=True, scope="user-library-read")
+        == "token-1"
+    )
     clock.return_value = NOW + TOKEN_LIFETIME_SECONDS
-    assert await oauth.get_access_token(True, "user-library-read") == "token-2"
+    assert (
+        await oauth.get_access_token(require_user=True, scope="user-library-read")
+        == "token-2"
+    )
     clock.return_value = NOW + 2 * TOKEN_LIFETIME_SECONDS
     with pytest.raises(SpotifyAuthError, match="Reauthorize with SpotifyOAuth"):
-        await oauth.get_access_token(True)
+        await oauth.get_access_token(require_user=True)
     assert oauth.cache_handler.get_cached_token() is None
     assert token_endpoint.forms[0]["grant_type"] == ["authorization_code"]
     assert token_endpoint.forms[1]["refresh_token"] == ["refresh"]

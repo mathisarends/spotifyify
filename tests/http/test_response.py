@@ -58,9 +58,11 @@ class TestParseResponse(unittest.TestCase):
             json_data={"error": {"message": "bad request"}},
         )
 
-        with self.assertLogs("spotifyify.http.response", level="WARNING") as logs:
-            with self.assertRaises(SpotifyAPIError) as ctx:
-                parse_response(response)
+        with (
+            self.assertLogs("spotifyify.http.response", level="WARNING") as logs,
+            self.assertRaises(SpotifyAPIError) as ctx,
+        ):
+            parse_response(response)
 
         self.assertEqual(ctx.exception.status_code, 400)
         self.assertEqual(ctx.exception.message, "bad request")

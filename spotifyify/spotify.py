@@ -27,13 +27,14 @@ from spotifyify.validation import normalize_scopes
 
 
 class SpotifyClient:
-    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public constructor keywords
+    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public API
     def __init__(
         self,
         credentials: SpotifyCredentials | None = None,
         scopes: Iterable[SpotifyScope | str] | str | None = None,
         cache_handler: CacheHandler | None = None,
-        timeout: float = 10.0,  # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 public keyword, in seconds
+        # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
+        timeout: float = 10.0,
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
         *,
@@ -90,7 +91,7 @@ class SpotifyClient:
         return RequestContext()
 
     @contextmanager
-    def retry_hook(self, hook: OnRetryHook) -> Generator[None, None, None]:
+    def retry_hook(self, hook: OnRetryHook) -> Generator[None]:
         token = self._context.on_retry.set(hook)
         try:
             yield
@@ -103,7 +104,7 @@ class SpotifyClient:
         *,
         access_token: str | None = None,
         on_retry: OnRetryHook | None = None,
-    ) -> AsyncGenerator[None, None]:
+    ) -> AsyncGenerator[None]:
         if access_token is not None and not access_token.strip():
             raise ValueError("access_token must not be empty")
         access = (
@@ -123,7 +124,7 @@ class SpotifyClient:
     session = request_context
 
     @asynccontextmanager
-    async def user_token(self, access_token: str) -> AsyncGenerator[None, None]:
+    async def user_token(self, access_token: str) -> AsyncGenerator[None]:
         async with self.request_context(access_token=access_token):
             yield
 

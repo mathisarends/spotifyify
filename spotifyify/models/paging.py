@@ -9,22 +9,32 @@ from spotifyify.models.base import SpotifyModel
 if TYPE_CHECKING:
     from spotifyify.models.albums import (
         ArtistDiscographyAlbum as ArtistDiscographyAlbum,
+        SavedAlbum as SavedAlbum,
+        SimplifiedAlbum as SimplifiedAlbum,
     )
-    from spotifyify.models.albums import SavedAlbum as SavedAlbum
-    from spotifyify.models.albums import SimplifiedAlbum as SimplifiedAlbum
     from spotifyify.models.artists import Artist as Artist
-    from spotifyify.models.audiobooks import SimplifiedAudiobook as SimplifiedAudiobook
-    from spotifyify.models.audiobooks import SimplifiedChapter as SimplifiedChapter
-    from spotifyify.models.episodes import SavedEpisode as SavedEpisode
-    from spotifyify.models.episodes import SimplifiedEpisode as SimplifiedEpisode
-    from spotifyify.models.playlists import PlaylistItem as PlaylistItem
-    from spotifyify.models.playlists import SimplifiedPlaylist as SimplifiedPlaylist
-    from spotifyify.models.shows import SavedShow as SavedShow
-    from spotifyify.models.shows import SimplifiedShow as SimplifiedShow
-    from spotifyify.models.tracks import PlayHistory as PlayHistory
-    from spotifyify.models.tracks import SavedTrack as SavedTrack
-    from spotifyify.models.tracks import SimplifiedTrack as SimplifiedTrack
-    from spotifyify.models.tracks import Track as Track
+    from spotifyify.models.audiobooks import (
+        SimplifiedAudiobook as SimplifiedAudiobook,
+        SimplifiedChapter as SimplifiedChapter,
+    )
+    from spotifyify.models.episodes import (
+        SavedEpisode as SavedEpisode,
+        SimplifiedEpisode as SimplifiedEpisode,
+    )
+    from spotifyify.models.playlists import (
+        PlaylistItem as PlaylistItem,
+        SimplifiedPlaylist as SimplifiedPlaylist,
+    )
+    from spotifyify.models.shows import (
+        SavedShow as SavedShow,
+        SimplifiedShow as SimplifiedShow,
+    )
+    from spotifyify.models.tracks import (
+        PlayHistory as PlayHistory,
+        SavedTrack as SavedTrack,
+        SimplifiedTrack as SimplifiedTrack,
+        Track as Track,
+    )
 
 
 class Cursor(SpotifyModel):

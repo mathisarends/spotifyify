@@ -23,12 +23,14 @@ from spotifyify import (
 async def test_empty_or_wrong_shaped_success_responses_do_not_become_empty_results(
     operation,
 ):
-    async with SpotifyClient(
-        transport=httpx2.MockTransport(lambda request: httpx2.Response(200))
-    ) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyResponseError):
-                await operation(spotify)
+    async with (
+        SpotifyClient(
+            transport=httpx2.MockTransport(lambda request: httpx2.Response(200))
+        ) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyResponseError):
+            await operation(spotify)
 
 
 @pytest.mark.asyncio
@@ -60,11 +62,13 @@ async def test_complete_pages_require_an_item_collection():
         "offset": 0,
         "total": 0,
     }
-    async with SpotifyClient(
-        transport=httpx2.MockTransport(
-            lambda request: httpx2.Response(200, json=payload)
-        )
-    ) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyResponseError, match="items"):
-                await spotify.library.saved_tracks()
+    async with (
+        SpotifyClient(
+            transport=httpx2.MockTransport(
+                lambda request: httpx2.Response(200, json=payload)
+            )
+        ) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyResponseError, match="items"):
+            await spotify.library.saved_tracks()

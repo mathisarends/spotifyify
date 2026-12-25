@@ -70,10 +70,10 @@ class SpotifyBatchError(SpotifyError):
         self.total_items = total_items
         self.snapshot_id = snapshot_id
         super().__init__(
-            f"{operation} stopped after {completed_items}/{total_items} input items; the playlist may already be partially updated"
+            f"{operation} stopped after {completed_items}/{total_items} input items; "
+            "the playlist may already be partially updated"
         )
 
 
-SpotifyifyError = (
-    SpotifyError  # smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
-)
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+SpotifyifyError = SpotifyError

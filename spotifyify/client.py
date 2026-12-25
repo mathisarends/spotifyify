@@ -26,14 +26,15 @@ from spotifyify.validation import integer, normalize_scopes
 
 
 class SpotifyAPIClient:
-    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public constructor keywords
+    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public API
     def __init__(
         self,
         token_provider: AccessTokenProvider,
         scopes: Iterable[str] | str | None,
         *,
         base_url: str,
-        timeout: float = 10.0,  # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 public keyword, in seconds
+        # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
+        timeout: float = 10.0,
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
         context: RequestContext | None = None,
@@ -242,7 +243,7 @@ class SpotifyAPIClient:
         )
 
 
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name for the low-level client
+# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
 SpotifyClient = SpotifyAPIClient
 
 

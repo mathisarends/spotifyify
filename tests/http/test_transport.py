@@ -93,11 +93,13 @@ class TestHttpTransport(unittest.IsolatedAsyncioTestCase):
         handler = RecordingHandler(httpx2.Response(503), httpx2.Response(200))
         transport = self._make_transport(handler)
 
-        with patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep:
-            with self.assertLogs("spotifyify.http.transport", level="WARNING") as logs:
-                response = await transport.request(
-                    HttpRequest(method=HttpMethod.GET, path="/tracks", headers={})
-                )
+        with (
+            patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep,
+            self.assertLogs("spotifyify.http.transport", level="WARNING") as logs,
+        ):
+            response = await transport.request(
+                HttpRequest(method=HttpMethod.GET, path="/tracks", headers={})
+            )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(handler.requests), 2)

@@ -5,9 +5,11 @@ from spotifyify.http import validate_model
 from spotifyify.models import Episode, PagingSimplifiedEpisode, SimplifiedEpisode
 from spotifyify.namespaces.base import Resource
 from spotifyify.pagination import iter_offset_items
-from spotifyify.validation import market as validate_market
-from spotifyify.validation import page as validate_page
-from spotifyify.validation import spotify_id as validate_id
+from spotifyify.validation import (
+    market as validate_market,
+    page as validate_page,
+    spotify_id as validate_id,
+)
 
 
 class Episodes(Resource):

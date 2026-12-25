@@ -19,12 +19,15 @@ from spotifyify.models import (
 from spotifyify.namespaces.base import Resource
 from spotifyify.namespaces.users import Users
 from spotifyify.pagination import iter_offset_items
-from spotifyify.validation import coalesce_csv, coalesce_items
-from spotifyify.validation import integer as validate_integer
-from spotifyify.validation import market as validate_market
-from spotifyify.validation import page as validate_page
-from spotifyify.validation import spotify_id as validate_id
-from spotifyify.validation import uri as validate_uri
+from spotifyify.validation import (
+    coalesce_csv,
+    coalesce_items,
+    integer as validate_integer,
+    market as validate_market,
+    page as validate_page,
+    spotify_id as validate_id,
+    uri as validate_uri,
+)
 
 _MAX_ITEMS_PER_REQUEST = 100
 
@@ -143,7 +146,7 @@ class Playlists(Resource):
             user_id = validate_id(user_id)
         if not name.strip():
             raise ValueError("Playlist name must not be empty")
-        # smelt: ignore-next[modeling/mutually-exclusive-boolean-parameters] -- separate Web API payload fields
+        # smelt: ignore-next[modeling/mutually-exclusive-boolean-parameters] -- separate Web API payload fields  # noqa: E501 -- the rule name fills the line
         if public and collaborative:
             raise ValueError("Collaborative playlists must be private")
         if self._http.api_mode == ApiMode.DEVELOPMENT:

@@ -107,7 +107,7 @@ def _replace_with_owner_only_file(path: Path, token_info: dict[str, Any]) -> Non
             json.dump(token_info, stream)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary_path, path)
+        temporary_path.replace(path)
     finally:
         temporary_path.unlink(missing_ok=True)
 

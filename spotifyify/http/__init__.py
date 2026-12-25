@@ -1,6 +1,7 @@
 from spotifyify.http.auth_context import current_access_token
 from spotifyify.http.context import RequestContext, default_context
 from spotifyify.http.response import (
+    JsonResponse,
     list_response,
     object_response,
     parse_response,
@@ -21,6 +22,7 @@ __all__ = [
     "HttpRequest",
     "HttpTransport",
     "JsonPayload",
+    "JsonResponse",
     "OnRetryHook",
     "QueryParams",
     "RequestContext",

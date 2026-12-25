@@ -24,12 +24,14 @@ async def test_playlist_batches_preserve_insert_order_and_report_partial_failure
             return httpx2.Response(503, json={"error": {"message": "failed"}})
         return httpx2.Response(201, json={"snapshot_id": "after-first"})
 
-    async with SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyBatchError) as error:
-                await spotify.playlists.add(
-                    "p", [f"spotify:track:t{index}" for index in range(205)], position=3
-                )
+    async with (
+        SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyBatchError) as error:
+            await spotify.playlists.add(
+                "p", [f"spotify:track:t{index}" for index in range(205)], position=3
+            )
     assert requests[0]["position"] == 3
     assert requests[1]["position"] == 103
     assert len(requests[0]["uris"]) == 100
@@ -61,18 +63,19 @@ async def test_offset_iterator_uses_next_offset_and_stops_lazily():
             ),
         )
 
-    async with SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify:
-        async with spotify.session(access_token="external"):
-            assert [
-                item.track.id
-                async for item in spotify.library.iter_saved_tracks(limit=2)
-            ] == ["0", "1", "2"]
-            assert offsets == [0, 2]
-            offsets.clear()
-            iterator = spotify.library.iter_saved_tracks(limit=2)
-            assert (await anext(iterator)).track.id == "0"
-            await iterator.aclose()
-            assert offsets == [0]
+    async with (
+        SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        assert [
+            item.track.id async for item in spotify.library.iter_saved_tracks(limit=2)
+        ] == ["0", "1", "2"]
+        assert offsets == [0, 2]
+        offsets.clear()
+        iterator = spotify.library.iter_saved_tracks(limit=2)
+        assert (await anext(iterator)).track.id == "0"
+        await iterator.aclose()
+        assert offsets == [0]
 
 
 @pytest.mark.asyncio
@@ -90,10 +93,12 @@ async def test_cursor_iterator_reuses_cursor_and_rejects_a_loop():
             },
         )
 
-    async with SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyResponseError, match="advance"):
-                _ = [item async for item in spotify.users.iter_following()]
+    async with (
+        SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyResponseError, match="advance"):
+            _ = [item async for item in spotify.users.iter_following()]
     assert seen == [None, "last"]
 
 

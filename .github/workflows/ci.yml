@@ -12,7 +12,7 @@ on:
 
 jobs:
   quality:
-    name: Ruff, Pyright, Smelt and prek hooks
+    name: Pyright, smelt verify and prek hooks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

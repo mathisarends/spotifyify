@@ -27,25 +27,26 @@ repos:
         files: ^(pyproject\.toml|uv\.lock|\.python-version)$
       - id: ruff-check
         name: Ruff lint
-        entry: uv run --locked --no-sync ruff check --fix --force-exclude
+        entry: uv run --frozen --no-sync ruff check --fix --force-exclude
         language: system
         require_serial: true
         types_or: [python, pyi]
       - id: ruff-format
         name: Ruff format
-        entry: uv run --locked --no-sync ruff format --force-exclude
+        entry: uv run --frozen --no-sync ruff format --force-exclude
         language: system
         require_serial: true
-        types_or: [python, pyi]
+        types_or: [python, pyi, markdown]
       - id: pyright
         name: Pyright type check
-        entry: uv run --locked --no-sync pyright
+        entry: uv run --frozen --no-sync pyright
         language: system
         pass_filenames: false
         always_run: true
-      - id: smelt
-        name: Smelt architecture and conventions
-        entry: uv run --locked --no-sync smelt check --strict-coverage --fail-on warning --format concise
+      - id: smelt-verify
+        name: smelt verify
+        entry: uv run --frozen --no-sync smelt verify
         language: system
         pass_filenames: false
         always_run: true
+        require_serial: true

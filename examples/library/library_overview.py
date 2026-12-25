@@ -39,9 +39,8 @@ async def main() -> None:
             checks = await sp.library.check_tracks(
                 [track_id for track_id, _ in selected]
             )
-            print(
-                f"\nCheck saved status: {list(zip([name for _, name in selected], checks, strict=True))}"
-            )
+            names = [name for _, name in selected]
+            print(f"\nCheck saved status: {list(zip(names, checks, strict=True))}")
 
         top = await sp.library.top_tracks(time_range="short_term", limit=10)
         print("\nTop tracks (short term):")

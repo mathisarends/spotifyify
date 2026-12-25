@@ -23,7 +23,8 @@ class Resource:
     def _require_extended(self, operation: str) -> None:
         if self._http.api_mode != ApiMode.EXTENDED:
             raise SpotifyUnsupportedOperation(
-                f"{operation} is unavailable in Development Mode. Use api_mode='extended' only for an app with Extended Quota access."
+                f"{operation} is unavailable in Development Mode. "
+                "Use api_mode='extended' only for an app with Extended Quota access."
             )
 
     async def _search[T: BaseModel](
