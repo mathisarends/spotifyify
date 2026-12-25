@@ -38,10 +38,12 @@ async def test_network_and_contract_failures_have_library_error_types():
     def fail(request):
         raise httpx2.ConnectError("offline", request=request)
 
-    async with SpotifyClient(transport=httpx2.MockTransport(fail)) as spotify:
-        async with spotify.session(access_token="external"):
-            with pytest.raises(SpotifyTransportError):
-                await spotify.tracks.get("t")
+    async with (
+        SpotifyClient(transport=httpx2.MockTransport(fail)) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        with pytest.raises(SpotifyTransportError):
+            await spotify.tracks.get("t")
 
     async with (
         SpotifyClient(
@@ -66,10 +68,12 @@ async def test_quota_exhaustion_and_long_retry_after_do_not_loop():
             lambda request: httpx2.Response(429, json=payload, headers=headers)
         )
         hook = AsyncMock()
-        async with SpotifyClient(transport=transport) as spotify:
-            async with spotify.session(access_token="external", on_retry=hook):
-                with pytest.raises(SpotifyRateLimitError):
-                    await spotify.tracks.get("t")
+        async with (
+            SpotifyClient(transport=transport) as spotify,
+            spotify.session(access_token="external", on_retry=hook),
+        ):
+            with pytest.raises(SpotifyRateLimitError):
+                await spotify.tracks.get("t")
         hook.assert_not_awaited()
 
 
@@ -94,11 +98,13 @@ async def test_a_rate_limit_cools_other_requests_on_the_same_client():
             else httpx2.Response(200, json={"type": "track"})
         )
 
-    async with SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify:
-        async with spotify.session(access_token="external", on_retry=hook):
-            with patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep:
-                await spotify.tracks.get("one")
-                await spotify.tracks.get("two")
-            assert sleep.await_count == 2
-            assert all(0 < call.args[0] <= 0.1 for call in sleep.await_args_list)
+    async with (
+        SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify,
+        spotify.session(access_token="external", on_retry=hook),
+    ):
+        with patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep:
+            await spotify.tracks.get("one")
+            await spotify.tracks.get("two")
+        assert sleep.await_count == 2
+        assert all(0 < call.args[0] <= 0.1 for call in sleep.await_args_list)
     assert len(seen) == 3

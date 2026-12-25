@@ -26,18 +26,20 @@ async def test_development_routes_and_uri_batches():
             else httpx2.Response(204)
         )
 
-    async with SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify:
-        async with spotify.session(access_token="external"):
-            created = await spotify.playlists.create("Mix")
-            assert created.id == "playlist"
-            await spotify.playlists.items("playlist")
-            await spotify.library.save_tracks([f"t{i}" for i in range(85)])
-            assert await spotify.library.check_tracks(["t0", "t1"]) == [True, True]
-            await spotify.users.follow("artist", ["artist"])
-            with pytest.raises(SpotifyUnsupportedOperation):
-                await spotify.users.get("other")
-            with pytest.raises(SpotifyUnsupportedOperation):
-                await spotify.albums.new_releases()
+    async with (
+        SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify,
+        spotify.session(access_token="external"),
+    ):
+        created = await spotify.playlists.create("Mix")
+        assert created.id == "playlist"
+        await spotify.playlists.items("playlist")
+        await spotify.library.save_tracks([f"t{i}" for i in range(85)])
+        assert await spotify.library.check_tracks(["t0", "t1"]) == [True, True]
+        await spotify.users.follow("artist", ["artist"])
+        with pytest.raises(SpotifyUnsupportedOperation):
+            await spotify.users.get("other")
+        with pytest.raises(SpotifyUnsupportedOperation):
+            await spotify.albums.new_releases()
     assert requests[0].url.path == "/v1/me/playlists"
     assert json.loads(requests[0].content)["name"] == "Mix"
     assert requests[1].url.path == "/v1/playlists/playlist/items"
