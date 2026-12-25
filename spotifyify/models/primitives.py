@@ -7,19 +7,19 @@ from pydantic import Field
 
 from spotifyify.models.base import SpotifyModel
 
-HTTPStatusCode = Annotated[int, Field(ge=400, le=599)]
+type HTTPStatusCode = Annotated[int, Field(ge=400, le=599)]
 
 
-Confidence = Annotated[float, Field(ge=0.0, le=1.0)]
+type Confidence = Annotated[float, Field(ge=0.0, le=1.0)]
 
 
-TimeSignatureValue = Annotated[int, Field(ge=3, le=7)]
+type TimeSignatureValue = Annotated[int, Field(ge=3, le=7)]
 
 
-MusicalKeyValue = Annotated[int, Field(ge=-1, le=11)]
+type MusicalKeyValue = Annotated[int, Field(ge=-1, le=11)]
 
 
-VolumePercent = Annotated[int, Field(ge=0, le=100)]
+type VolumePercent = Annotated[int, Field(ge=0, le=100)]
 
 
 class TrackRestriction(SpotifyModel):
