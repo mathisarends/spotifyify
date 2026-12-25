@@ -1,4 +1,3 @@
-import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -58,7 +57,7 @@ class TestCacheFileHandler(unittest.TestCase):
         handler.save_token_to_cache({"access_token": "previous"})
 
         with (
-            patch.object(os, "replace", side_effect=OSError("disk failure")),
+            patch.object(Path, "replace", side_effect=OSError("disk failure")),
             self.assertRaises(OSError),
         ):
             handler.save_token_to_cache({"access_token": "next"})

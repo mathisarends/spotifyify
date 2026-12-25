@@ -100,7 +100,7 @@ class TestPlayer(unittest.IsolatedAsyncioTestCase):
 
     async def test_shuffle(self):
         self.http.put.return_value = None
-        await self.player.shuffle(True)
+        await self.player.shuffle(state=True)
         self.assertEqual(
             self.http.put.await_args_list,
             [call("/me/player/shuffle", params={"state": True})],

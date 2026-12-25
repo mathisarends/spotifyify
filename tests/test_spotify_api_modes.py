@@ -122,7 +122,7 @@ async def test_development_search_limit_and_accidental_single_string_fail_before
         pytest.fail("Invalid input must not send a request")
 
     async with SpotifyClient(transport=httpx2.MockTransport(unexpected)) as spotify:
-        with pytest.raises(ValueError, match="1..10"):
+        with pytest.raises(ValueError, match=r"1\.\.10"):
             await spotify.tracks.search("query", limit=11)
         with pytest.raises(ValueError, match="collection"):
             await spotify.tracks.get_many("one")

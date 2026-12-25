@@ -11,11 +11,14 @@ pytest.importorskip("mcp")
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+EXAMPLE_SERVER = (
+    Path(__file__).resolve().parents[1] / "examples" / "mcp" / "mcp_server.py"
+)
+
 
 @pytest.mark.asyncio
 async def test_example_starts_and_exposes_tools_over_stdio():
-    script = Path(__file__).resolve().parents[1] / "examples" / "mcp" / "mcp_server.py"
-    parameters = StdioServerParameters(command=sys.executable, args=[str(script)])
+    parameters = StdioServerParameters(command=sys.executable, args=[str(EXAMPLE_SERVER)])
     async with (
         asyncio.timeout(30),
         stdio_client(parameters) as (reader, writer),

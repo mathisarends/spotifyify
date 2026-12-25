@@ -59,22 +59,31 @@ async def test_network_and_contract_failures_have_library_error_types():
 
 
 @pytest.mark.asyncio
-async def test_quota_exhaustion_and_long_retry_after_do_not_loop():
-    for payload, headers in [
-        ({"error": {"reason": "QUOTA_EXCEEDED"}}, {}),
-        ({"error": {"message": "later"}}, {"Retry-After": "3600"}),
-    ]:
-        transport = httpx2.MockTransport(
-            lambda request: httpx2.Response(429, json=payload, headers=headers)
-        )
-        hook = AsyncMock()
-        async with (
-            SpotifyClient(transport=transport) as spotify,
-            spotify.session(access_token="external", on_retry=hook),
-        ):
-            with pytest.raises(SpotifyRateLimitError):
-                await spotify.tracks.get("t")
-        hook.assert_not_awaited()
+@pytest.mark.parametrize(
+    ("payload", "headers"),
+    [
+        pytest.param(
+            {"error": {"reason": "QUOTA_EXCEEDED"}}, {}, id="quota-exhausted"
+        ),
+        pytest.param(
+            {"error": {"message": "later"}},
+            {"Retry-After": "3600"},
+            id="long-retry-after",
+        ),
+    ],
+)
+async def test_quota_exhaustion_and_long_retry_after_do_not_loop(payload, headers):
+    transport = httpx2.MockTransport(
+        lambda request: httpx2.Response(429, json=payload, headers=headers)
+    )
+    hook = AsyncMock()
+    async with (
+        SpotifyClient(transport=transport) as spotify,
+        spotify.session(access_token="external", on_retry=hook),
+    ):
+        with pytest.raises(SpotifyRateLimitError):
+            await spotify.tracks.get("t")
+    hook.assert_not_awaited()
 
 
 def test_retry_delays_reject_nonfinite_values_and_cap_backoff():
