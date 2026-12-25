@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import AwareDatetime, Field
 
@@ -23,7 +23,7 @@ class PlaylistItemsRef(SpotifyModel):
 
 
 class SimplifiedPlaylist(SpotifyModel):
-    _legacy_aliases = {"tracks": "items"}
+    _legacy_aliases: ClassVar[dict[str, str]] = {"tracks": "items"}
     collaborative: bool | None = Field(
         None,
         description="`true` if the owner allows other users to modify the playlist.\n",
@@ -75,7 +75,7 @@ class SimplifiedPlaylist(SpotifyModel):
 
 
 class PlaylistItem(SpotifyModel):
-    _legacy_aliases = {"track": "item"}
+    _legacy_aliases: ClassVar[dict[str, str]] = {"track": "item"}
     added_at: AwareDatetime | None = Field(
         None,
         description="The date and time the track or episode was added. _**Note**: some very old playlists may return `null` in this field._\n",
@@ -100,7 +100,7 @@ class PlaylistItem(SpotifyModel):
 
 
 class Playlist(SpotifyModel):
-    _legacy_aliases = {"tracks": "items"}
+    _legacy_aliases: ClassVar[dict[str, str]] = {"tracks": "items"}
     collaborative: bool | None = Field(
         None,
         description="`true` if the owner allows other users to modify the playlist.\n",
@@ -152,7 +152,7 @@ class Playlist(SpotifyModel):
 
 
 class PlaylistItemProjection(SpotifyModel):
-    _legacy_aliases = {"track": "item"}
+    _legacy_aliases: ClassVar[dict[str, str]] = {"track": "item"}
     item: dict[str, Any] | None = None
     added_at: AwareDatetime | None = None
 
