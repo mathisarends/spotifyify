@@ -57,15 +57,13 @@ class Player:
             uris = [validate_uri(value) for value in coalesce_items(uris)]
         if offset is not None:
             validate_offset(offset)
-        payload: dict[str, Any] = {}
-        if context_uri is not None:
-            payload["context_uri"] = context_uri
-        if uris is not None:
-            payload["uris"] = uris
-        if offset is not None:
-            payload["offset"] = offset
-        if position_ms is not None:
-            payload["position_ms"] = position_ms
+        options = {
+            "context_uri": context_uri,
+            "uris": uris,
+            "offset": offset,
+            "position_ms": position_ms,
+        }
+        payload = {name: value for name, value in options.items() if value is not None}
         await self._http.put(
             "/me/player/play",
             params={"device_id": device_id} if device_id else None,
@@ -116,7 +114,12 @@ class Player:
             params["device_id"] = device_id
         await self._http.put("/me/player/repeat", params=params)
 
-    async def shuffle(self, state: bool, *, device_id: str | None = None) -> None:
+    async def shuffle(
+        self,
+        state: bool,  # noqa: FBT001 -- 0.9 public positional argument
+        *,
+        device_id: str | None = None,
+    ) -> None:
         if device_id is not None:
             device_id = validate_id(device_id)
         if not isinstance(state, bool):
