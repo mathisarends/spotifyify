@@ -7,19 +7,18 @@ import pytest_asyncio
 
 from spotifyify import SpotifyAuthError, SpotifyCredentials
 from spotifyify.cache_handler import MemoryCacheHandler
-from spotifyify.oauth2 import SpotifyifyOAuth
+from spotifyify.oauth2 import SpotifyifyOAuth, TokenInfo
 
 FAR_FUTURE = 4_102_444_800
 
 
-def user_token(scope="user-library-read", **overrides):
-    return {
-        "access_token": "user-token",
-        "refresh_token": "refresh-token",
-        "expires_at": FAR_FUTURE,
-        "scope": scope,
-        **overrides,
-    }
+def user_token(scope="user-library-read", expires_at=FAR_FUTURE):
+    return TokenInfo(
+        access_token="user-token",
+        refresh_token="refresh-token",
+        expires_at=expires_at,
+        scope=scope,
+    )
 
 
 @pytest_asyncio.fixture
@@ -45,10 +44,7 @@ async def test_repeated_scoped_requests_reuse_the_grant(oauth):
 @pytest.mark.asyncio
 async def test_public_query_then_private_query_authorizes_a_user(oauth):
     oauth._request_token = AsyncMock(
-        return_value={
-            "access_token": "app-token",
-            "expires_at": FAR_FUTURE,
-        }
+        return_value=TokenInfo(access_token="app-token", expires_at=FAR_FUTURE)
     )
     assert await oauth.get_access_token(require_user=False) == "app-token"
     with pytest.raises(SpotifyAuthError, match="User authorization required"):
@@ -74,7 +70,7 @@ async def test_concurrent_requests_share_one_refresh_and_keep_missing_metadata(o
 
     async def refresh(payload):
         await asyncio.sleep(0)
-        return {"access_token": "renewed", "expires_at": FAR_FUTURE}
+        return TokenInfo(access_token="renewed", expires_at=FAR_FUTURE)
 
     oauth._request_token = AsyncMock(side_effect=refresh)
     assert (
@@ -95,10 +91,7 @@ async def test_concurrent_requests_share_one_refresh_and_keep_missing_metadata(o
 @pytest.mark.asyncio
 async def test_app_token_is_not_persisted_over_a_user_grant(oauth):
     oauth._request_token = AsyncMock(
-        return_value={
-            "access_token": "app-token",
-            "expires_at": FAR_FUTURE,
-        }
+        return_value=TokenInfo(access_token="app-token", expires_at=FAR_FUTURE)
     )
     await oauth.get_access_token(require_user=False, scope="user-library-modify")
     assert oauth.cache_handler.get_cached_token() is None

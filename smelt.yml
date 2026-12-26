@@ -117,9 +117,6 @@ ignore:
       Spotify's OpenAPI schema leaves linked_from untyped, and a playlist projection
       holds only the item fields that the caller selected.
   - rule: typing/untyped-dict-return
-    paths: [spotifyify/oauth2/oauth2.py]
-    reason: The token client returns the JSON record of Spotify's token endpoint, which the cache stores as is.
-  - rule: typing/untyped-dict-return
     paths: [spotifyify/cache_handler.py]
     reason: >-
       CacheHandler is the public contract for custom token caches since 0.9; it

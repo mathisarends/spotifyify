@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import copy
 import logging
 import time
 from typing import Any
@@ -15,7 +16,7 @@ from spotifyify.exceptions import (
     SpotifyAuthError,
     SpotifyResponseError,
 )
-from spotifyify.http import JsonResponse, parse_response
+from spotifyify.http import parse_response
 from spotifyify.oauth2.token import TokenInfo
 from spotifyify.oauth2.views import TokenFormPayload
 from spotifyify.validation import is_loopback_host, normalize_scopes
@@ -91,16 +92,17 @@ class SpotifyOAuth:
         if not code.strip():
             raise ValueError("code must not be empty")
         async with self._token_lock:
-            result = await self._request_token(
+            issued = await self._request_token(
                 TokenFormPayload(
                     grant_type="authorization_code",
                     code=code,
                     redirect_uri=_require_redirect_uri(self.credentials),
                 )
             )
-            if result.get("scope") is None:
-                result["scope"] = self._normalize_scope(scope)
-            self._save_token(result)
+            if issued.scope is None:
+                requested_scope = self._normalize_scope(scope)
+                issued = copy.replace(issued, scope=requested_scope)
+            self._save_token(issued)
             assert self._token_info is not None
             return self._token_info
 
@@ -124,25 +126,23 @@ class SpotifyOAuth:
                 "SpotifyOAuth.authorization_url() and exchange_code().",
                 code="invalid_grant",
             ) from exc
-        if refreshed.get("refresh_token") is None:
-            refreshed["refresh_token"] = refresh_token
-        if token and refreshed.get("scope") is None:
-            refreshed["scope"] = token.scope
+        if refreshed.refresh_token is None:
+            refreshed = copy.replace(refreshed, refresh_token=refresh_token)
+        if token and refreshed.scope is None:
+            refreshed = copy.replace(refreshed, scope=token.scope)
         self._save_token(refreshed)
         return self._token_info
 
     async def _app_access_token(self) -> str:
         if self._app_token and not self._app_token.expired:
             return self._app_token.access_token
-        client_token = await self._request_token(
+        issued = await self._request_token(
             TokenFormPayload(grant_type="client_credentials")
         )
-        self._app_token = TokenInfo.model_validate(
-            {**client_token, "auth_type": "client_credentials", "scope": ""}
-        )
+        self._app_token = copy.replace(issued, auth_type="client_credentials", scope="")
         return self._app_token.access_token
 
-    async def _request_token(self, payload: TokenFormPayload) -> dict[str, Any]:
+    async def _request_token(self, payload: TokenFormPayload) -> TokenInfo:
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
             **self._client_auth_header(),
@@ -150,31 +150,12 @@ class SpotifyOAuth:
         logger.debug(
             "Requesting Spotify OAuth token: grant_type=%s", payload.grant_type
         )
-        token_info = await self._post_token_form(payload, headers)
-        if not isinstance(token_info, dict):
-            logger.warning(
-                "Spotify OAuth token request returned an unexpected response shape: "
-                "grant_type=%s",
-                payload.grant_type,
-            )
-            raise SpotifyAuthError("Token request failed: unexpected response shape")
-
-        logger.debug("Received Spotify OAuth token: grant_type=%s", payload.grant_type)
-        try:
-            expires_in = token_info.get("expires_in")
-            if type(expires_in) is not int or expires_in < 0:
-                raise ValueError("Invalid expires_in")
-            token_info["expires_at"] = int(time.time()) + expires_in
-            TokenInfo.model_validate(token_info)
-        except (ValueError, TypeError, ValidationError) as exc:
-            raise SpotifyAuthError(
-                "Token request returned invalid token fields"
-            ) from exc
-        return token_info
+        response = await self._post_token_form(payload, headers)
+        return _read_token_response(response, grant_type=payload.grant_type)
 
     async def _post_token_form(
         self, payload: TokenFormPayload, headers: dict[str, str]
-    ) -> JsonResponse:
+    ) -> httpx2.Response:
         if self._closed:
             raise SpotifyAuthError("OAuth provider is closed")
         if self._http is None:
@@ -182,23 +163,11 @@ class SpotifyOAuth:
                 timeout=self.timeout, transport=self._transport
             )
         try:
-            response = await self._http.post(
+            return await self._http.post(
                 _TOKEN_URL,
                 data=payload.model_dump(mode="json", exclude_none=True),
                 headers=headers,
             )
-            return parse_response(response)
-        except SpotifyResponseError as exc:
-            raise SpotifyAuthError(
-                "Token request returned an invalid response"
-            ) from exc
-        except SpotifyAPIError as exc:
-            error_code = exc.details.get("error")
-            if not isinstance(error_code, str):
-                error_code = None
-            raise SpotifyAuthError(
-                f"Token request failed: {exc.message}", code=error_code
-            ) from exc
         except httpx2.HTTPError as exc:
             logger.exception(
                 "Spotify OAuth token request failed: grant_type=%s",
@@ -215,13 +184,9 @@ class SpotifyOAuth:
         encoded = base64.b64encode(raw).decode("ascii")
         return {"Authorization": f"Basic {encoded}"}
 
-    def _cached_token(self) -> dict[str, Any] | None:
+    def _load_token(self) -> None:
         if self._cache_loaded:
-            return (
-                self._token_info.model_dump(exclude_none=True)
-                if self._token_info
-                else None
-            )
+            return
         self._cache_loaded = True
         credentials = self.credentials
         if credentials.access_token:
@@ -242,18 +207,10 @@ class SpotifyOAuth:
                 self._token_info = TokenInfo.model_validate(token_info)
             except ValidationError:
                 logger.warning("Ignoring invalid OAuth token cache")
-        return (
-            self._token_info.model_dump(exclude_none=True) if self._token_info else None
-        )
 
-    def _save_token(self, token_info: dict[str, Any]) -> None:
+    def _save_token(self, token: TokenInfo) -> None:
         logger.debug("Saving Spotify OAuth token")
-        try:
-            self._token_info = TokenInfo.model_validate(
-                {**token_info, "auth_type": "user"}
-            )
-        except ValidationError as exc:
-            raise SpotifyAuthError("Invalid OAuth token response") from exc
+        self._token_info = copy.replace(token, auth_type="user")
         self._cache_loaded = True
         self._refresh_revoked = False
         try:
@@ -265,7 +222,7 @@ class SpotifyOAuth:
 
     @property
     def token_info(self) -> TokenInfo | None:
-        self._cached_token()
+        self._load_token()
         return self._token_info.model_copy(deep=True) if self._token_info else None
 
     async def get_access_token(
@@ -277,7 +234,7 @@ class SpotifyOAuth:
             raise SpotifyAuthError("OAuth provider is closed")
         desired_scope = self._normalize_scope(scope)
         async with self._token_lock:
-            self._cached_token()
+            self._load_token()
             required_scope = desired_scope if require_user else None
             token = self._token_info
             if token and _can_serve(token, required_scope, require_user=require_user):
@@ -351,3 +308,33 @@ def _can_serve(
     if require_user and token.auth_type != "user":
         return False
     return not token.expired and token.permits(required_scope)
+
+
+def _read_token_response(response: httpx2.Response, *, grant_type: str) -> TokenInfo:
+    try:
+        record = parse_response(response)
+    except SpotifyResponseError as exc:
+        raise SpotifyAuthError("Token request returned an invalid response") from exc
+    except SpotifyAPIError as exc:
+        error_code = exc.details.get("error")
+        if not isinstance(error_code, str):
+            error_code = None
+        raise SpotifyAuthError(
+            f"Token request failed: {exc.message}", code=error_code
+        ) from exc
+    if not isinstance(record, dict):
+        logger.warning(
+            "Spotify OAuth token request returned an unexpected response shape: "
+            "grant_type=%s",
+            grant_type,
+        )
+        raise SpotifyAuthError("Token request failed: unexpected response shape")
+    logger.debug("Received Spotify OAuth token: grant_type=%s", grant_type)
+    try:
+        expires_in = record.get("expires_in")
+        if type(expires_in) is not int or expires_in < 0:
+            raise ValueError("Invalid expires_in")
+        expires_at = int(time.time()) + expires_in
+        return TokenInfo.model_validate({**record, "expires_at": expires_at})
+    except ValueError as exc:
+        raise SpotifyAuthError("Token request returned invalid token fields") from exc
