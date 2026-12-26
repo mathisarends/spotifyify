@@ -28,6 +28,11 @@
 - `RetryPolicy` names the invalid argument when a backoff, wait or jitter value
   is negative or not finite.
 
+### Fixed
+
+- A token response with `"refresh_token": null` or `"scope": null` no longer drops
+  the known refresh token or scopes. Both now count as omitted.
+
 ### Added
 
 - `spotifyify.oauth2` exports `capture_local_code`, `parse_callback_url` and

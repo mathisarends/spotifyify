@@ -115,3 +115,41 @@ def test_authorization_url_accepts_loopback_and_https_redirects(uri):
     config = credentials()
     config.redirect_uri = uri
     assert "state=state" in SpotifyOAuth(config).authorization_url(state="state")
+
+
+@pytest_asyncio.fixture
+async def oauth_with_null_metadata():
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
+            200,
+            json={
+                "access_token": "issued",
+                "expires_in": TOKEN_LIFETIME_SECONDS,
+                "refresh_token": None,
+                "scope": None,
+            },
+        )
+
+    provider = SpotifyOAuth(
+        credentials(SPOTIFY_REFRESH_TOKEN="known-refresh-token"),
+        MemoryCacheHandler(),
+        transport=httpx2.MockTransport(respond),
+    )
+    yield provider
+    await provider.close()
+
+
+@pytest.mark.asyncio
+async def test_null_refresh_token_in_a_refresh_keeps_the_known_one(
+    oauth_with_null_metadata,
+):
+    await oauth_with_null_metadata.get_access_token(require_user=True)
+    assert oauth_with_null_metadata.token_info.refresh_token == "known-refresh-token"
+
+
+@pytest.mark.asyncio
+async def test_null_scope_in_an_exchange_records_the_requested_scopes(
+    oauth_with_null_metadata,
+):
+    token = await oauth_with_null_metadata.exchange_code("code", scope="user-top-read")
+    assert token.scope == "user-top-read"

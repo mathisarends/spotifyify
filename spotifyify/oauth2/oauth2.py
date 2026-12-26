@@ -98,7 +98,8 @@ class SpotifyOAuth:
                     redirect_uri=_require_redirect_uri(self.credentials),
                 )
             )
-            result.setdefault("scope", self._normalize_scope(scope))
+            if result.get("scope") is None:
+                result["scope"] = self._normalize_scope(scope)
             self._save_token(result)
             assert self._token_info is not None
             return self._token_info
@@ -123,9 +124,10 @@ class SpotifyOAuth:
                 "SpotifyOAuth.authorization_url() and exchange_code().",
                 code="invalid_grant",
             ) from exc
-        refreshed.setdefault("refresh_token", refresh_token)
-        if token and token.scope is not None:
-            refreshed.setdefault("scope", token.scope)
+        if refreshed.get("refresh_token") is None:
+            refreshed["refresh_token"] = refresh_token
+        if token and refreshed.get("scope") is None:
+            refreshed["scope"] = token.scope
         self._save_token(refreshed)
         return self._token_info
 
