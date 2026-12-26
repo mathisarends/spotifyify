@@ -4,7 +4,7 @@ import unittest.mock
 
 from spotifyify import SpotifyAuthError, SpotifyCredentials
 from spotifyify.cache_handler import MemoryCacheHandler
-from spotifyify.oauth2 import SpotifyifyOAuth
+from spotifyify.oauth2 import SpotifyifyOAuth, TokenInfo
 
 
 def _make_credentials(**env_overrides):
@@ -86,22 +86,22 @@ class TestCachedToken(unittest.TestCase):
             SPOTIFY_TOKEN_EXPIRES_AT="9999999999",
         )
         oauth = SpotifyifyOAuth(creds)
-        token = oauth._cached_token()
-        self.assertEqual(token["access_token"], "my_token")
-        self.assertEqual(token["expires_at"], 9999999999)
+        token = oauth.token_info
+        self.assertEqual(token.access_token, "my_token")
+        self.assertEqual(token.expires_at, 9999999999)
 
     def test_returns_from_cache_handler(self):
         creds = _make_credentials()
         cached = {"access_token": "cached_tok", "expires_at": 9999999999}
         handler = MemoryCacheHandler(token_info=cached)
         oauth = SpotifyifyOAuth(creds, cache_handler=handler)
-        token = oauth._cached_token()
-        self.assertEqual(token["access_token"], "cached_tok")
+        token = oauth.token_info
+        self.assertEqual(token.access_token, "cached_tok")
 
     def test_returns_none_when_nothing_cached(self):
         creds = _make_credentials()
         oauth = SpotifyifyOAuth(creds)
-        self.assertIsNone(oauth._cached_token())
+        self.assertIsNone(oauth.token_info)
 
 
 class TestGetAccessToken(unittest.IsolatedAsyncioTestCase):
@@ -143,12 +143,12 @@ class TestSaveToken(unittest.TestCase):
             "refresh_token": "new_ref",
             "expires_at": 9999999999,
         }
-        oauth._save_token(token_info)
+        oauth._save_token(TokenInfo(**token_info))
 
         self.assertIsNone(creds.access_token)
         self.assertIsNone(creds.refresh_token)
         self.assertIsNone(creds.token_expires_at)
-        self.assertEqual(oauth._cached_token()["access_token"], "new_tok")
+        self.assertEqual(oauth.token_info.access_token, "new_tok")
         self.assertEqual(
             handler.get_cached_token(), {**token_info, "auth_type": "user"}
         )
