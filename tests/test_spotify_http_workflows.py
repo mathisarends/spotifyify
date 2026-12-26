@@ -1,10 +1,10 @@
-import asyncio
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import httpx2
 import pytest
 
 from spotifyify import (
+    RateLimiter,
     SpotifyAPIError,
     SpotifyClient,
     SpotifyRateLimitError,
@@ -12,6 +12,7 @@ from spotifyify import (
     SpotifyTransportError,
 )
 from spotifyify.http import HttpMethod, RetryPolicy
+from tests.conftest import ManualClock
 
 
 @pytest.mark.asyncio
@@ -39,7 +40,9 @@ async def test_network_and_contract_failures_have_library_error_types():
         raise httpx2.ConnectError("offline", request=request)
 
     async with (
-        SpotifyClient(transport=httpx2.MockTransport(fail)) as spotify,
+        SpotifyClient(
+            transport=httpx2.MockTransport(fail), retry_backoff_seconds=0
+        ) as spotify,
         spotify.session(access_token="external"),
     ):
         with pytest.raises(SpotifyTransportError):
@@ -105,13 +108,18 @@ async def test_a_rate_limit_cools_other_requests_on_the_same_client():
             else httpx2.Response(200, json={"type": "track"})
         )
 
+    clock = ManualClock()
     async with (
-        SpotifyClient(transport=httpx2.MockTransport(respond)) as spotify,
+        SpotifyClient(
+            transport=httpx2.MockTransport(respond),
+            rate_limiter=RateLimiter(clock=clock),
+            max_retries=0,
+        ) as spotify,
         spotify.session(access_token="external", on_retry=hook),
     ):
-        with patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep:
+        with pytest.raises(SpotifyRateLimitError):
             await spotify.tracks.get("one")
-            await spotify.tracks.get("two")
-        assert sleep.await_count == 2
-        assert all(0 < call.args[0] <= 0.1 for call in sleep.await_args_list)
-    assert len(seen) == 3
+        await spotify.tracks.get("two")
+    assert clock.waits == [0.1]
+    assert len(seen) == 2
+    hook.assert_not_awaited()

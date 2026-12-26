@@ -3,8 +3,8 @@ from ipaddress import ip_address
 from typing import Any
 
 
-def page(limit: int, offset: int = 0) -> None:
-    integer("limit", limit, minimum=1, maximum=50)
+def page(limit: int, offset: int = 0, *, maximum: int = 50) -> None:
+    integer("limit", limit, minimum=1, maximum=maximum)
     integer("offset", offset)
 
 
@@ -63,8 +63,8 @@ def is_loopback_host(hostname: str | None) -> bool:
 
 
 def _is_bare_id(value: str) -> bool:
-    return value != "" and not any(
-        character.isspace() or character in "/?#:" for character in value
+    return value not in {"", ".", ".."} and not any(
+        character.isspace() or character in "/?#:,\\%" for character in value
     )
 
 
@@ -81,6 +81,13 @@ def normalize_scopes(scopes: Iterable[str] | str | None) -> list[str]:
     return sorted(parts)
 
 
+def additional_types(values: Iterable[str]) -> str:
+    kinds = coalesce_csv(values)
+    if set(kinds.split(",")) - {"track", "episode"}:
+        raise ValueError("Choose track or episode for additional_types")
+    return kinds
+
+
 def coalesce_csv(ids_or_uris: Iterable[str]) -> str:
     return ",".join(coalesce_items(ids_or_uris))
 
@@ -95,6 +102,7 @@ def coalesce_items(ids_or_uris: Iterable[str]) -> list[str]:
     for value in ids_or_uris:
         if not isinstance(value, str):
             raise ValueError("IDs and URIs must be strings")
-        if value.strip():
-            result.append(value.strip())
+        if not value.strip():
+            raise ValueError("IDs and URIs must not be blank")
+        result.append(value.strip())
     return result

@@ -47,8 +47,8 @@ class TestRetryPolicy(unittest.TestCase):
     def test_retry_after_is_used(self):
         self.assertEqual(RetryPolicy().retry_delay(2, retry_after="2.5"), 2.5)
 
-    def test_negative_retry_after_is_clamped(self):
-        self.assertEqual(RetryPolicy().retry_delay(0, retry_after="-1"), 0.0)
+    def test_negative_retry_after_falls_back_to_backoff(self):
+        self.assertEqual(RetryPolicy().retry_delay(0, retry_after="-1"), 1.0)
 
     def test_invalid_retry_after_falls_back_to_exponential_backoff(self):
         policy = RetryPolicy(backoff_seconds=0.25)

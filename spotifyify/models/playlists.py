@@ -1,15 +1,23 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal
 
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Discriminator, Field, Tag
 
 from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
+    from spotifyify.models.artists import SimplifiedArtist
     from spotifyify.models.episodes import Episode
     from spotifyify.models.paging import PagingPlaylistItem
-    from spotifyify.models.primitives import ExternalUrl, Image
+    from spotifyify.models.primitives import (
+        AlbumObjectType,
+        ExternalId,
+        ExternalUrl,
+        Followers,
+        Image,
+        TrackObjectType,
+    )
     from spotifyify.models.tracks import Track
     from spotifyify.models.users import PlaylistOwner, PlaylistUser
 
@@ -24,6 +32,7 @@ class PlaylistItemsRef(SpotifyModel):
 
 class SimplifiedPlaylist(SpotifyModel):
     _legacy_aliases: ClassVar[dict[str, str]] = {"tracks": "items"}
+    primary_color: str | None = None
     collaborative: bool | None = Field(
         None,
         description="`true` if the owner allows other users to modify the playlist.\n",
@@ -74,8 +83,63 @@ class SimplifiedPlaylist(SpotifyModel):
         return self.items
 
 
+class LocalAlbum(SpotifyModel):
+    album_type: str | None = None
+    artists: list[SimplifiedArtist] | None = None
+    available_markets: list[str] | None = None
+    external_urls: ExternalUrl | None = None
+    href: str | None = None
+    id: str | None = None
+    images: list[Image] | None = None
+    name: str | None = None
+    release_date: str | None = None
+    release_date_precision: str | None = None
+    type: AlbumObjectType | None = None
+    uri: str | None = None
+
+
+class LocalTrack(SpotifyModel):
+    album: LocalAlbum | None = None
+    artists: list[SimplifiedArtist] | None = None
+    available_markets: list[str] | None = None
+    disc_number: int | None = None
+    duration_ms: int | None = None
+    explicit: bool | None = None
+    external_ids: ExternalId | None = None
+    external_urls: ExternalUrl | None = None
+    href: str | None = None
+    id: str | None = None
+    is_local: Literal[True]
+    name: str | None = None
+    popularity: int | None = None
+    preview_url: str | None = None
+    track_number: int | None = None
+    type: TrackObjectType
+    uri: str | None = None
+
+
+class VideoThumbnail(SpotifyModel):
+    url: str | None = None
+
+
+def _playlist_item_type(value: Any) -> str | None:
+    if isinstance(value, LocalTrack):
+        return "local"
+    if isinstance(value, dict):
+        kind = value.get("type")
+        local = value.get("is_local")
+    else:
+        kind = getattr(value, "type", None)
+        local = getattr(value, "is_local", False)
+    if kind == "track" and local is True:
+        return "local"
+    return "episode" if kind == "EpisodeObject" else kind
+
+
 class PlaylistItem(SpotifyModel):
     _legacy_aliases: ClassVar[dict[str, str]] = {"track": "item"}
+    primary_color: str | None = None
+    video_thumbnail: VideoThumbnail | None = None
     added_at: AwareDatetime | None = Field(
         None,
         description="The date and time the track or episode was added. _**Note**: some very old playlists may return `null` in this field._\n",
@@ -88,19 +152,25 @@ class PlaylistItem(SpotifyModel):
         None,
         description="Whether this track or episode is a [local file](/documentation/web-api/concepts/playlists/#local-files) or not.\n",
     )
-    item: Track | Episode | None = Field(
-        None,
-        description="Information about the track or episode.",
-        discriminator="type",
-    )
+    item: (
+        Annotated[
+            Annotated[Track, Tag("track")]
+            | Annotated[LocalTrack, Tag("local")]
+            | Annotated[Episode, Tag("episode")],
+            Discriminator(_playlist_item_type),
+        ]
+        | None
+    ) = None
 
     @property
-    def track(self) -> Track | Episode | None:
+    def track(self) -> Track | LocalTrack | Episode | None:
         return self.item
 
 
 class Playlist(SpotifyModel):
     _legacy_aliases: ClassVar[dict[str, str]] = {"tracks": "items"}
+    primary_color: str | None = None
+    followers: Followers | None = None
     collaborative: bool | None = Field(
         None,
         description="`true` if the owner allows other users to modify the playlist.\n",
@@ -138,7 +208,7 @@ class Playlist(SpotifyModel):
     )
     items: PagingPlaylistItem | None = Field(
         None,
-        description="The items of the playlist. _**Note**: This field is only available for playlists owned by the current user or playlists the user is a collaborator of._\n",
+        description="Items visible to the caller for this playlist.",
     )
     type: str | None = Field(None, description='The object type: "playlist"\n')
     uri: str | None = Field(
@@ -165,3 +235,12 @@ class PlaylistProjection(SpotifyModel):
     total: int | None = None
     next: str | None = None
     previous: str | None = None
+
+
+class PlaylistDetailsProjection(SpotifyModel):
+    _legacy_aliases: ClassVar[dict[str, str]] = {"tracks": "items"}
+    id: str | None = None
+    name: str | None = None
+    owner: dict[str, Any] | None = None
+    items: PlaylistProjection | None = None
+    snapshot_id: str | None = None

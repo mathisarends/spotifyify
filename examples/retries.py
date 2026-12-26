@@ -1,143 +1,47 @@
-"""Exercise Spotify rate limits and print retry events from the client hook.
-
-This example intentionally sends many concurrent requests to the real Spotify
-API so you can observe how spotifyify reacts to 429 responses and Retry-After.
-
-Run with valid Spotify credentials in your environment:
-
-    uv run python examples/retries.py --total 600 --concurrency 80
-
-Increase --total and --concurrency if Spotify does not rate-limit your app.
-"""
-
-import argparse
 import asyncio
-from dataclasses import dataclass
-from datetime import UTC, datetime
 
-from spotifyify import RetryEvent, SpotifyAPIError, SpotifyClient, SpotifyRateLimitError
-
-DEFAULT_TRACK_ID = "4uLU6hMCjMI75M1A2tKUQC"
-
-
-@dataclass(slots=True)
-class RunStats:
-    completed: int = 0
-    failed: int = 0
-    final_rate_limits: int = 0
-    retry_events: int = 0
+from spotifyify import (
+    RateLimiter,
+    RequestEvent,
+    RetryEvent,
+    RetryPolicy,
+    SpotifyClient,
+    SpotifyQuotaExceededError,
+    SpotifyRateLimitError,
+)
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Send many real Spotify API requests and print retry events.",
+def on_event(event: RequestEvent) -> None:
+    print(
+        event.kind.value,
+        event.operation,
+        f"attempt={event.attempt}",
+        f"status={event.status_code}",
+        f"server_delay={event.retry_after}",
+        f"wait={event.wait_seconds}",
+        f"retry_at={event.retry_at}",
     )
-    parser.add_argument(
-        "--track-id",
-        default=DEFAULT_TRACK_ID,
-        help="Spotify track ID to fetch repeatedly.",
-    )
-    parser.add_argument(
-        "--total",
-        type=int,
-        default=400,
-        help="Total number of API requests to schedule.",
-    )
-    parser.add_argument(
-        "--concurrency",
-        type=int,
-        default=60,
-        help="Maximum number of requests in flight at once.",
-    )
-    parser.add_argument(
-        "--max-retries",
-        type=int,
-        default=3,
-        help="Retry budget per request.",
-    )
-    parser.add_argument(
-        "--retry-backoff-seconds",
-        type=float,
-        default=0.25,
-        help="Fallback exponential backoff when Retry-After is absent.",
-    )
-    return parser.parse_args()
+
+
+def on_retry(event: RetryEvent) -> None:
+    print(f"Planned retry {event.retry_number}/{event.max_retries}")
 
 
 async def main() -> None:
-    args = parse_args()
-    stats = RunStats()
-    stats_lock = asyncio.Lock()
-    semaphore = asyncio.Semaphore(args.concurrency)
-
-    async def on_retry(event: RetryEvent) -> None:
-        async with stats_lock:
-            stats.retry_events += 1
-            retry_events = stats.retry_events
-
-        retry_after = event.response.headers.get("Retry-After", "<missing>")
-        print(
-            f"[retry #{retry_events}] status={event.status_code} "
-            f"retry={event.retry_number}/{event.max_retries} "
-            f"sleep={event.retry_after:.2f}s retry_after={retry_after} "
-            f"retry_at={event.retry_at.isoformat()} path={event.path}",
-            flush=True,
-        )
-
-    async def fetch_once(sp: SpotifyClient, index: int) -> None:
-        async with semaphore:
-            try:
-                await sp.tracks.get(args.track_id)
-            except SpotifyRateLimitError as exc:
-                async with stats_lock:
-                    stats.failed += 1
-                    stats.final_rate_limits += 1
-                retry_at = exc.retry_at.isoformat() if exc.retry_at else None
-                print(
-                    f"[final 429] retry_after={exc.retry_after} "
-                    f"retry_at={retry_at} message={exc.message}",
-                    flush=True,
-                )
-            except SpotifyAPIError:
-                async with stats_lock:
-                    stats.failed += 1
-            else:
-                async with stats_lock:
-                    stats.completed += 1
-
-            if index % 25 == 0 or index == args.total:
-                async with stats_lock:
-                    print(
-                        f"[progress] scheduled={index}/{args.total} "
-                        f"ok={stats.completed} failed={stats.failed} "
-                        f"final_429={stats.final_rate_limits} "
-                        f"retries={stats.retry_events}",
-                        flush=True,
-                    )
-
-    started = datetime.now(UTC).isoformat(timespec="seconds")
-    print(
-        f"Starting retry demo at {started}: total={args.total} "
-        f"concurrency={args.concurrency} max_retries={args.max_retries} "
-        f"track_id={args.track_id}",
-        flush=True,
-    )
-
+    limiter = RateLimiter(concurrency=2)
+    policy = RetryPolicy(max_retries=2, jitter=0.1, max_elapsed_seconds=15)
     async with (
-        SpotifyClient(
-            max_retries=args.max_retries,
-            retry_backoff_seconds=args.retry_backoff_seconds,
-        ) as sp,
-        sp.session(on_retry=on_retry),
+        SpotifyClient(rate_limiter=limiter, retry_policy=policy) as spotify,
+        spotify.request_context(on_event=on_event, on_retry=on_retry),
     ):
-        await asyncio.gather(
-            *(fetch_once(sp, index) for index in range(1, args.total + 1)),
-        )
-
-    print(
-        f"Done: ok={stats.completed} failed={stats.failed} "
-        f"final_429={stats.final_rate_limits} retry_events={stats.retry_events}",
-    )
+        try:
+            page = await spotify.tracks.search("Daft Punk", limit=1)
+        except SpotifyQuotaExceededError as exc:
+            print(f"Quota exhausted for {exc.operation} until {exc.retry_at}")
+        except SpotifyRateLimitError as exc:
+            print(f"Rate limited until {exc.retry_at}")
+        else:
+            print(f"Received {len(page.items)} result(s)")
 
 
 if __name__ == "__main__":

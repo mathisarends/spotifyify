@@ -1,12 +1,12 @@
 from collections.abc import AsyncIterator, Iterable
-from typing import Any
+from typing import Any, cast
 
 from spotifyify.http import validate_model
 from spotifyify.models import (
-    PagingSimplifiedEpisode,
+    PagingShowEpisodes,
     PagingSimplifiedShow,
     Show,
-    SimplifiedEpisode,
+    ShowEpisode,
     SimplifiedShow,
 )
 from spotifyify.namespaces.base import Resource
@@ -22,8 +22,6 @@ class Shows(Resource):
     async def search(
         self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> PagingSimplifiedShow:
-        validate_page(limit, offset)
-        market = validate_market(market)
         return await self._search(
             "show",
             query,
@@ -60,7 +58,7 @@ class Shows(Resource):
         market: str | None = None,
         limit: int = 20,
         offset: int = 0,
-    ) -> PagingSimplifiedEpisode:
+    ) -> PagingShowEpisodes:
         validate_page(limit, offset)
         market = validate_market(market)
         show_id = validate_id(show_id)
@@ -70,20 +68,20 @@ class Shows(Resource):
         data = await self._http.get(
             f"/shows/{show_id}/episodes", params=params, require_user=False
         )
-        return validate_model(PagingSimplifiedEpisode, data)
+        return validate_model(PagingShowEpisodes, data)
 
     async def iter_search(
-        self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> AsyncIterator[SimplifiedShow]:
-        async for item in iter_offset_items(
-            self.search, limit=limit, offset=offset, query=query, **kwargs
+        async for item in self._search_pages(
+            self.search, query, limit=limit, offset=offset, market=market
         ):
             yield item
 
     async def iter_episodes(
         self, show_id: str, *, limit: int = 50, offset: int = 0, **kwargs: Any
-    ) -> AsyncIterator[SimplifiedEpisode | None]:
+    ) -> AsyncIterator[ShowEpisode | None]:
         async for item in iter_offset_items(
             self.episodes, limit=limit, offset=offset, show_id=show_id, **kwargs
         ):
-            yield item
+            yield cast(ShowEpisode | None, item)

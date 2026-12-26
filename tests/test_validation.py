@@ -12,9 +12,9 @@ class TestCoalesceItems(unittest.TestCase):
         result = coalesce_items(["  a  ", " b", "c "])
         self.assertEqual(result, ["a", "b", "c"])
 
-    def test_filters_empty_strings(self):
-        result = coalesce_items(["a", "", "  ", "b"])
-        self.assertEqual(result, ["a", "b"])
+    def test_rejects_empty_strings_instead_of_losing_positions(self):
+        with self.assertRaisesRegex(ValueError, "blank"):
+            coalesce_items(["a", "", "b"])
 
     def test_empty_iterable(self):
         self.assertEqual(coalesce_items([]), [])
@@ -28,8 +28,9 @@ class TestCoalesceCsv(unittest.TestCase):
     def test_joins_with_commas(self):
         self.assertEqual(coalesce_csv(["a", "b", "c"]), "a,b,c")
 
-    def test_strips_and_filters(self):
-        self.assertEqual(coalesce_csv(["a", " ", "b"]), "a,b")
+    def test_rejects_whitespace_only_entries(self):
+        with self.assertRaisesRegex(ValueError, "blank"):
+            coalesce_csv(["a", " ", "b"])
 
     def test_empty(self):
         self.assertEqual(coalesce_csv([]), "")

@@ -1,7 +1,7 @@
 import math
 import random
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
@@ -19,7 +19,7 @@ def parse_retry_after(value: str | None) -> float | None:
         seconds = float(value)
     except ValueError:
         return None
-    return max(0.0, seconds) if math.isfinite(seconds) else None
+    return seconds if math.isfinite(seconds) and seconds >= 0 else None
 
 
 class HttpMethod(StrEnum):
@@ -59,23 +59,33 @@ class RetryPolicy:
         max_backoff_seconds: float = 30.0,
         max_wait_seconds: float = 60.0,
         jitter: float = 0.0,
+        max_elapsed_seconds: float = 90.0,
+        hook_timeout_seconds: float = 1.0,
     ) -> None:
         integer("max_retries", max_retries)
         self.max_retries = max_retries
-        self.backoff_seconds = _finite_nonnegative("backoff_seconds", backoff_seconds)
-        self.max_backoff_seconds = _finite_nonnegative(
+        self.backoff_seconds: float = _finite_nonnegative(
+            "backoff_seconds", backoff_seconds
+        )
+        self.max_backoff_seconds: float = _finite_nonnegative(
             "max_backoff_seconds", max_backoff_seconds
         )
-        self.max_wait_seconds = _finite_nonnegative(
+        self.max_wait_seconds: float = _finite_nonnegative(
             "max_wait_seconds", max_wait_seconds
         )
-        self.jitter = _finite_nonnegative("jitter", jitter)
+        self.jitter: float = _finite_nonnegative("jitter", jitter)
+        self.max_elapsed_seconds: float = _positive(
+            "max_elapsed_seconds", max_elapsed_seconds
+        )
+        self.hook_timeout_seconds: float = _positive(
+            "hook_timeout_seconds", hook_timeout_seconds
+        )
 
     def next_retry(
         self,
         *,
         method: HttpMethod,
-        status_code: int,
+        status_code: int | None,
         retries_used: int,
         retry_after: str | None = None,
         retry_safe: bool | None = None,
@@ -96,10 +106,19 @@ class RetryPolicy:
         )
 
     def should_retry(
-        self, method: HttpMethod, status_code: int, *, retry_safe: bool | None = None
+        self,
+        method: HttpMethod,
+        status_code: int | None,
+        *,
+        retry_safe: bool | None = None,
     ) -> bool:
         if status_code == 429:
             return True
+        if status_code is None:
+            return (
+                method in {HttpMethod.GET, HttpMethod.HEAD, HttpMethod.OPTIONS}
+                and retry_safe is not False
+            )
         return (
             method in _IDEMPOTENT_METHODS if retry_safe is None else retry_safe
         ) and status_code in _RETRYABLE_SERVER_ERROR_STATUS_CODES
@@ -119,7 +138,7 @@ class RetryPolicy:
 class RetryEvent:
     method: HttpMethod
     path: str
-    response: httpx2.Response
+    response: httpx2.Response = field(repr=False)
     retry_number: int
     max_retries: int
     retry_in_seconds: float
@@ -133,11 +152,45 @@ class RetryEvent:
     def retry_after(self) -> float:
         return self.retry_in_seconds
 
+    @property
+    def server_retry_after(self) -> float | None:
+        return parse_retry_after(self.response.headers.get("Retry-After"))
+
+
+class RequestEventKind(StrEnum):
+    RATE_LIMITED = "rate_limited"
+    QUOTA_EXCEEDED = "quota_exceeded"
+    WAIT_STARTED = "wait_started"
+    RETRY_SCHEDULED = "retry_scheduled"
+    TOKEN_REFRESHED = "token_refreshed"
+    GAVE_UP = "gave_up"
+
+
+@dataclass(frozen=True, slots=True)
+class RequestEvent:
+    kind: RequestEventKind
+    operation: str
+    method: HttpMethod
+    attempt: int
+    max_retries: int
+    status_code: int | None = None
+    reason: str | None = None
+    retry_after: float | None = None
+    wait_seconds: float | None = None
+    retry_at: datetime | None = None
+
 
 type OnRetryHook = Callable[[RetryEvent], Awaitable[None] | None]
+type OnEventHook = Callable[[RequestEvent], Awaitable[None] | None]
+
+
+def _positive(name: str, value: float) -> float:
+    if _finite_nonnegative(name, value) == 0:
+        raise ValueError(f"{name} must be positive")
+    return value
 
 
 def _finite_nonnegative(name: str, value: float) -> float:
-    if not math.isfinite(value) or value < 0:
+    if isinstance(value, bool) or not math.isfinite(value) or value < 0:
         raise ValueError(f"{name} must be finite and greater than or equal to 0")
     return value

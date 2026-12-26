@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import JsonValue
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class CacheHandler(abc.ABC):
@@ -52,7 +52,7 @@ class CacheFileHandler(CacheHandler):
         client_id: str | None = None,
         profile: str = "default",
     ) -> None:
-        self.cache_path = (
+        self.cache_path: Path = (
             Path(cache_path)
             if cache_path is not None
             else _default_cache_path(client_id, profile)

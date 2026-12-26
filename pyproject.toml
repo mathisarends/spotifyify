@@ -16,8 +16,9 @@ Issues = "https://github.com/mathisarends/spotifyify/issues"
 Changelog = "https://github.com/mathisarends/spotifyify/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-schema = ["datamodel-code-generator==0.88.0"]
+schema = ["datamodel-code-generator==0.88.0", "pyyaml>=6,<7"]
 dev = [
+    "pyyaml>=6,<7",
     "pytest>=8.4.1,<9",
     "pytest-asyncio>=1.1.0,<2",
     "pytest-mock>=3.14.1,<4",

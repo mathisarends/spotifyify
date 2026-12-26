@@ -114,6 +114,13 @@ async def test_cursor_iterator_reuses_cursor_and_rejects_a_loop():
         ),
         lambda spotify: spotify.player.recently_played(after=1, before=2),
         lambda spotify: spotify.playlists.add("p", ["invalid-uri"]),
+        lambda spotify: spotify.playlists.replace("p", [" "]),
+        lambda spotify: spotify.playlists.replace(
+            "p", ["spotify:track:t"] * 100 + [""]
+        ),
+        lambda spotify: spotify.tracks.get_many(["a", " ", "b"]),
+        lambda spotify: spotify.library.save_tracks(["a,b"]),
+        lambda spotify: spotify.tracks.search("test", offset=995, limit=10),
         lambda spotify: spotify.playlists.create(
             "name", public=True, collaborative=True
         ),

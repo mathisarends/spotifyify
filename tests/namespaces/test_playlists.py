@@ -47,12 +47,14 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(result, PagingPlaylist)
         call_args = self.http.get.call_args
         self.assertEqual(call_args.args[0], "/me/playlists")
+        self.assertTrue(call_args.kwargs["require_user"])
 
     async def test_list_specific_user(self):
         self.http.get.return_value = paging()
         await self.playlists.list(user_id="user123")
         call_args = self.http.get.call_args
         self.assertEqual(call_args.args[0], "/users/user123/playlists")
+        self.assertFalse(call_args.kwargs["require_user"])
 
     async def test_tracks(self):
         self.http.get.return_value = paging(items=[{"item": track()}])
@@ -62,7 +64,7 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
             self.http.get.await_args_list,
             [
                 call(
-                    "/playlists/p1/tracks",
+                    "/playlists/p1/items",
                     params={"limit": 20, "offset": 0},
                     require_user=False,
                 )
@@ -83,7 +85,7 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
             self.http.get.await_args_list,
             [
                 call(
-                    "/playlists/p1/tracks",
+                    "/playlists/p1/items",
                     params={
                         "limit": 50,
                         "offset": 100,
@@ -97,12 +99,12 @@ class TestPlaylists(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_create(self):
-        self.http.get.return_value = {"id": "me123", "type": "user"}
         self.http.post.return_value = playlist(id="new_p", name="New Playlist")
         result = await self.playlists.create("New Playlist", public=True)
         self.assertIsInstance(result, Playlist)
         call_args = self.http.post.call_args
-        self.assertEqual(call_args.args[0], "/users/me123/playlists")
+        self.assertEqual(call_args.args[0], "/me/playlists")
+        self.http.get.assert_not_awaited()
 
     async def test_create_with_user_id(self):
         self.http.post.return_value = playlist(id="new_p", name="New Playlist")

@@ -13,19 +13,26 @@ from spotifyify.models import (
 from spotifyify.namespaces.base import Resource
 from spotifyify.pagination import iter_offset_items
 from spotifyify.validation import (
+    coalesce_csv,
     market as validate_market,
     page as validate_page,
     spotify_id as validate_id,
 )
 
+_DISCOGRAPHY_PAGE_SIZE = 10
+
 
 class Artists(Resource):
     async def search(
-        self, query: str, *, limit: int = 10, offset: int = 0
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> PagingArtist:
-        validate_page(limit, offset)
         return await self._search(
-            "artist", query, limit=limit, offset=offset, model=PagingArtist
+            "artist",
+            query,
+            limit=limit,
+            offset=offset,
+            market=market,
+            model=PagingArtist,
         )
 
     find = search
@@ -41,7 +48,7 @@ class Artists(Resource):
     async def top_tracks(self, artist_id: str, *, market: str = "US") -> list[Track]:
         artist_id = validate_id(artist_id)
         market = validate_market(market) or "US"
-        self._require_extended("Artist top tracks")
+        self._require_business("Artist top tracks")
         data = await self._http.get(
             f"/artists/{artist_id}/top-tracks",
             params={"market": market},
@@ -55,15 +62,23 @@ class Artists(Resource):
         *,
         include_groups: str | None = None,
         market: str | None = None,
-        limit: int = 20,
+        limit: int = _DISCOGRAPHY_PAGE_SIZE,
         offset: int = 0,
     ) -> PagingArtistDiscographyAlbum:
-        validate_page(limit, offset)
+        validate_page(limit, offset, maximum=_DISCOGRAPHY_PAGE_SIZE)
         artist_id = validate_id(artist_id)
         market = validate_market(market)
         params: dict[str, Any] = {"limit": limit, "offset": offset}
-        if include_groups:
-            params["include_groups"] = include_groups
+        if include_groups is not None:
+            groups = coalesce_csv(include_groups.split(","))
+            if set(groups.split(",")) - {
+                "album",
+                "single",
+                "appears_on",
+                "compilation",
+            }:
+                raise ValueError("Invalid artist album group")
+            params["include_groups"] = groups
         if market:
             params["market"] = market
         data = await self._http.get(
@@ -77,24 +92,34 @@ class Artists(Resource):
     )
     async def related(self, artist_id: str) -> list[Artist]:
         artist_id = validate_id(artist_id)
-        self._require_extended("Related artists")
+        self._require_business("Related artists")
         data = await self._http.get(
             f"/artists/{artist_id}/related-artists", require_user=False
         )
         return [validate_model(Artist, item) for item in list_response(data, "artists")]
 
     async def iter_search(
-        self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> AsyncIterator[Artist]:
-        async for item in iter_offset_items(
-            self.search, limit=limit, offset=offset, query=query, **kwargs
+        async for item in self._search_pages(
+            self.search, query, limit=limit, offset=offset, market=market
         ):
             yield item
 
     async def iter_albums(
-        self, artist_id: str, *, limit: int = 50, offset: int = 0, **kwargs: Any
+        self,
+        artist_id: str,
+        *,
+        limit: int = _DISCOGRAPHY_PAGE_SIZE,
+        offset: int = 0,
+        **kwargs: Any,
     ) -> AsyncIterator[ArtistDiscographyAlbum]:
         async for item in iter_offset_items(
-            self.albums, limit=limit, offset=offset, artist_id=artist_id, **kwargs
+            self.albums,
+            limit=limit,
+            offset=offset,
+            artist_id=artist_id,
+            max_page_size=_DISCOGRAPHY_PAGE_SIZE,
+            **kwargs,
         ):
             yield item

@@ -9,9 +9,11 @@ from spotifyify.http import (
     HttpMethod,
     HttpRequest,
     HttpTransport,
+    RateLimiter,
     RequestContext,
     RetryPolicy,
 )
+from tests.conftest import ManualClock
 
 
 class RecordingHandler:
@@ -30,6 +32,7 @@ class TestHttpTransport(unittest.IsolatedAsyncioTestCase):
         handler: RecordingHandler,
         *,
         context: RequestContext | None = None,
+        clock: ManualClock | None = None,
         **policy_kwargs,
     ) -> HttpTransport:
         transport = HttpTransport(
@@ -37,6 +40,7 @@ class TestHttpTransport(unittest.IsolatedAsyncioTestCase):
             timeout_seconds=10.0,
             retry_policy=RetryPolicy(**policy_kwargs),
             context=context,
+            rate_limiter=RateLimiter(clock=clock),
             transport=httpx2.MockTransport(handler),
         )
         self.addAsyncCleanup(transport.close)
@@ -111,21 +115,20 @@ class TestHttpTransport(unittest.IsolatedAsyncioTestCase):
             httpx2.Response(429, headers={"Retry-After": "2.5"}),
             httpx2.Response(204),
         )
-        transport = self._make_transport(handler)
+        clock = ManualClock()
+        transport = self._make_transport(handler, clock=clock)
 
-        with patch.object(asyncio, "sleep", new_callable=AsyncMock) as sleep:
-            response = await transport.request(
-                HttpRequest(
-                    method=HttpMethod.POST,
-                    path="/playlists/test/items",
-                    headers={},
-                    json={"uris": []},
-                )
+        response = await transport.request(
+            HttpRequest(
+                method=HttpMethod.POST,
+                path="/playlists/test/items",
+                headers={},
+                json={"uris": []},
             )
+        )
 
         self.assertEqual(response.status_code, 204)
-        sleep.assert_awaited_once()
-        self.assertAlmostEqual(sleep.await_args.args[0], 2.5, delta=0.1)
+        self.assertEqual(clock.waits, [2.5])
 
     async def test_request_returns_quota_exceeded_without_retrying(self):
         handler = RecordingHandler(
@@ -150,19 +153,20 @@ class TestHttpTransport(unittest.IsolatedAsyncioTestCase):
         failed_response = httpx2.Response(429, headers={"Retry-After": "2.5"})
         handler = RecordingHandler(failed_response, httpx2.Response(204))
         context = RequestContext()
-        transport = self._make_transport(handler, context=context, max_retries=2)
+        transport = self._make_transport(
+            handler, context=context, max_retries=2, clock=ManualClock()
+        )
         events = []
         context.on_retry.set(events.append)
 
-        with patch.object(asyncio, "sleep", new_callable=AsyncMock):
-            await transport.request(
-                HttpRequest(
-                    method=HttpMethod.POST,
-                    path="/playlists/test/items",
-                    headers={},
-                    json={"uris": []},
-                )
+        await transport.request(
+            HttpRequest(
+                method=HttpMethod.POST,
+                path="/playlists/test/items",
+                headers={},
+                json={"uris": []},
             )
+        )
 
         self.assertEqual(len(events), 1)
         event = events[0]

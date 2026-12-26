@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from pydantic import Field, RootModel
+from pydantic import Field, RootModel, model_validator
 
 from spotifyify.models.base import SpotifyModel
 from spotifyify.models.episodes import Episode
@@ -107,12 +107,75 @@ class PlayerQueue(SpotifyModel):
     )
 
 
-class PlaybackState(SpotifyModel):
-    device: Device | None = Field(
-        None, description="The device that is currently active.\n"
-    )
-    repeat_state: str | None = Field(None, description="off, track, context")
-    shuffle_state: bool | None = Field(None, description="If shuffle is on or off.")
+class PlaybackActions(SpotifyModel):
+    disallows: Disallows | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_legacy_flags(cls, value: Any) -> Any:
+        if isinstance(value, Disallows):
+            return {"disallows": value}
+        if not isinstance(value, dict) or "disallows" in value:
+            return value
+        flags = value.keys() & Disallows.model_fields.keys()
+        if not flags:
+            return value
+        result = dict(value)
+        result["disallows"] = {name: result.pop(name) for name in flags}
+        return result
+
+    @property
+    def interrupting_playback(self) -> bool | None:
+        return (
+            self.disallows.interrupting_playback if self.disallows is not None else None
+        )
+
+    @property
+    def pausing(self) -> bool | None:
+        return self.disallows.pausing if self.disallows is not None else None
+
+    @property
+    def resuming(self) -> bool | None:
+        return self.disallows.resuming if self.disallows is not None else None
+
+    @property
+    def seeking(self) -> bool | None:
+        return self.disallows.seeking if self.disallows is not None else None
+
+    @property
+    def skipping_next(self) -> bool | None:
+        return self.disallows.skipping_next if self.disallows is not None else None
+
+    @property
+    def skipping_prev(self) -> bool | None:
+        return self.disallows.skipping_prev if self.disallows is not None else None
+
+    @property
+    def toggling_repeat_context(self) -> bool | None:
+        return (
+            self.disallows.toggling_repeat_context
+            if self.disallows is not None
+            else None
+        )
+
+    @property
+    def toggling_shuffle(self) -> bool | None:
+        return self.disallows.toggling_shuffle if self.disallows is not None else None
+
+    @property
+    def toggling_repeat_track(self) -> bool | None:
+        return (
+            self.disallows.toggling_repeat_track if self.disallows is not None else None
+        )
+
+    @property
+    def transferring_playback(self) -> bool | None:
+        return (
+            self.disallows.transferring_playback if self.disallows is not None else None
+        )
+
+
+class CurrentlyPlaying(SpotifyModel):
     context: Context | None = Field(
         None, description="A Context Object. Can be `null`."
     )
@@ -136,7 +199,16 @@ class PlaybackState(SpotifyModel):
         None,
         description="The object type of the currently playing item. Can be one of `track`, `episode`, `ad` or `unknown`.\n",
     )
-    actions: Disallows | None = Field(
+    actions: PlaybackActions | None = Field(
         None,
         description="Allows to update the user interface based on which playback actions are available within the current context.\n",
     )
+
+
+class PlaybackState(CurrentlyPlaying):
+    device: Device | None = Field(
+        None, description="The device that is currently active.\n"
+    )
+    repeat_state: str | None = Field(None, description="off, track, context")
+    shuffle_state: bool | None = Field(None, description="If shuffle is on or off.")
+    smart_shuffle: bool | None = None

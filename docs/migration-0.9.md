@@ -1,5 +1,8 @@
 # Migrating from 0.8 to 0.9
 
+This guide covers 0.9.0. See the [current API design](../README.md#api-design)
+for Personal and Business, restored batch reads and the current retry policy.
+
 ## Upgrade checklist
 
 1. Use Python 3.13 or later and upgrade with `pip install --upgrade "spotifyify==0.9.0"`
@@ -49,7 +52,7 @@ for details. HTTPX and HTTPX2 objects belong to separate class hierarchies.
 API calls no longer open browsers or prompt. Before user-scoped operations,
 supply a user access/refresh token or use `SpotifyOAuth.authorization_url()` and
 `exchange_code()` with the required scopes. See the
-[Python authorization example](../README.md#user-authorization) for a loopback
+[Python authorization example](authorization.md) for a loopback
 login flow. Use an explicit redirect such as `http://127.0.0.1:8888/callback`.
 
 Select an account with `SpotifyClient(cache_profile="work")` and the matching

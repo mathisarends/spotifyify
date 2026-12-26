@@ -1,10 +1,11 @@
+import base64
 import builtins
 from collections.abc import AsyncIterator, Iterable, Sequence
 from enum import StrEnum
-from typing import Any, overload
+from typing import Any, Protocol, overload
 
 from spotifyify.batching import chunks
-from spotifyify.config import ApiMode
+from spotifyify.client import SpotifyAPIClient
 from spotifyify.exceptions import SpotifyBatchError, SpotifyError, SpotifyResponseError
 from spotifyify.http import list_response, object_response, validate_model
 from spotifyify.models import (
@@ -12,15 +13,15 @@ from spotifyify.models import (
     PagingPlaylist,
     PagingPlaylistTrack,
     Playlist,
+    PlaylistDetailsProjection,
     PlaylistItem,
     PlaylistProjection,
     SimplifiedPlaylist,
 )
 from spotifyify.namespaces.base import Resource
-from spotifyify.namespaces.users import Users
 from spotifyify.pagination import iter_offset_items
 from spotifyify.validation import (
-    coalesce_csv,
+    additional_types as validate_types,
     coalesce_items,
     integer as validate_integer,
     market as validate_market,
@@ -30,6 +31,7 @@ from spotifyify.validation import (
 )
 
 _MAX_ITEMS_PER_REQUEST = 100
+_MAX_COVER_BYTES = 256 * 1024
 
 
 class _PlaylistWrite(StrEnum):
@@ -38,25 +40,72 @@ class _PlaylistWrite(StrEnum):
     REMOVE = "remove"
 
 
+class _PlaylistClient(Protocol):
+    @property
+    def http(self) -> SpotifyAPIClient:
+        """Expose the API client used by the original Playlists(client) constructor."""
+        ...
+
+
 class Playlists(Resource):
+    def __init__(
+        self,
+        http: SpotifyAPIClient | _PlaylistClient | None = None,
+        *,
+        client: _PlaylistClient | None = None,
+    ) -> None:
+        super().__init__(_playlist_http(http, client))
+
     async def search(
-        self, query: str, *, limit: int = 10, offset: int = 0
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> PagingPlaylist:
-        validate_page(limit, offset)
         return await self._search(
-            "playlist", query, limit=limit, offset=offset, model=PagingPlaylist
+            "playlist",
+            query,
+            limit=limit,
+            offset=offset,
+            market=market,
+            model=PagingPlaylist,
         )
 
     find = search
 
-    async def get(self, playlist_id: str, *, market: str | None = None) -> Playlist:
-        market = validate_market(market)
+    @overload
+    async def get(
+        self,
+        playlist_id: str,
+        *,
+        market: str | None = None,
+        fields: None = None,
+        additional_types: Iterable[str] | None = None,
+    ) -> Playlist: ...
+
+    @overload
+    async def get(
+        self,
+        playlist_id: str,
+        *,
+        market: str | None = None,
+        fields: str,
+        additional_types: Iterable[str] | None = None,
+    ) -> PlaylistDetailsProjection: ...
+
+    async def get(
+        self,
+        playlist_id: str,
+        *,
+        market: str | None = None,
+        fields: str | None = None,
+        additional_types: Iterable[str] | None = None,
+    ) -> Playlist | PlaylistDetailsProjection:
         playlist_id = validate_id(playlist_id)
-        params = {"market": market} if market else None
+        params = _read_params(market, fields, additional_types)
         data = await self._http.get(
-            f"/playlists/{playlist_id}", params=params, require_user=False
+            f"/playlists/{playlist_id}", params=params or None, require_user=False
         )
-        return validate_model(Playlist, data)
+        return validate_model(
+            PlaylistDetailsProjection if fields is not None else Playlist, data
+        )
 
     async def list(
         self,
@@ -69,12 +118,12 @@ class Playlists(Resource):
         if user_id is not None:
             user_id = validate_id(user_id)
         if user_id:
-            self._require_extended("Other users playlists")
+            self._require_business("Other users playlists")
             path = f"/users/{user_id}/playlists"
         else:
             path = "/me/playlists"
         params: dict[str, Any] = {"limit": limit, "offset": offset}
-        data = await self._http.get(path, params=params)
+        data = await self._http.get(path, params=params, require_user=user_id is None)
         return validate_model(PagingPlaylist, data)
 
     @overload
@@ -111,21 +160,14 @@ class Playlists(Resource):
         offset: int = 0,
         additional_types: Iterable[str] | None = None,
     ) -> PagingPlaylistTrack | PlaylistProjection:
-        validate_page(limit, offset)
-        market = validate_market(market)
+        validate_page(limit, offset, maximum=_MAX_ITEMS_PER_REQUEST)
         playlist_id = validate_id(playlist_id)
-        params: dict[str, Any] = {"limit": limit, "offset": offset}
-        if market:
-            params["market"] = market
-        if fields:
-            params["fields"] = fields
-        if additional_types is not None:
-            params["additional_types"] = coalesce_csv(additional_types)
-        modern = self._http.api_mode == ApiMode.DEVELOPMENT
+        params = _read_params(market, fields, additional_types)
+        params.update(limit=limit, offset=offset)
         data = await self._http.get(
-            f"/playlists/{playlist_id}/{'items' if modern else 'tracks'}",
+            f"/playlists/{playlist_id}/items",
             params=params,
-            require_user=modern,
+            require_user=False,
         )
         return validate_model(
             PlaylistProjection if fields is not None else PagingPlaylistTrack, data
@@ -149,19 +191,10 @@ class Playlists(Resource):
         # smelt: ignore-next[modeling/mutually-exclusive-boolean-parameters] -- separate Web API payload fields
         if public and collaborative:
             raise ValueError("Collaborative playlists must be private")
-        if self._http.api_mode == ApiMode.DEVELOPMENT:
-            if user_id is not None:
-                self._require_extended("Creating a playlist for a supplied user_id")
-            path = "/me/playlists"
-        else:
-            target_user = user_id
-            if not target_user:
-                users = Users(self._http)
-                me = await users.me()
-                target_user = me.id
-            if not target_user:
-                raise SpotifyResponseError("Current user response is missing an ID")
-            path = f"/users/{target_user}/playlists"
+        path = "/me/playlists"
+        if user_id is not None:
+            self._require_business("Creating a playlist for a supplied user_id")
+            path = f"/users/{user_id}/playlists"
         data = await self._http.post(
             path,
             payload={
@@ -189,6 +222,8 @@ class Playlists(Resource):
             raise ValueError("Collaborative playlists must be private")
         payload: dict[str, Any] = {}
         if name is not None:
+            if not name.strip():
+                raise ValueError("Playlist name must not be empty")
             payload["name"] = name
         if public is not None:
             payload["public"] = public
@@ -219,7 +254,7 @@ class Playlists(Resource):
     ) -> str | None:
         playlist_id = validate_id(playlist_id)
         if snapshot_id is not None:
-            snapshot_id = validate_id(snapshot_id)
+            _validate_snapshot(snapshot_id)
         values = [validate_uri(value) for value in coalesce_items(uris)]
         return await self._write_batches(
             _PlaylistWrite.REMOVE, playlist_id, values, snapshot_id=snapshot_id
@@ -236,11 +271,9 @@ class Playlists(Resource):
     ) -> str | None:
         playlist_id = validate_id(playlist_id)
         if snapshot_id is not None:
-            snapshot_id = validate_id(snapshot_id)
-        if range_start is not None:
-            validate_integer("range_start", range_start)
-        if insert_before is not None:
-            validate_integer("insert_before", insert_before)
+            _validate_snapshot(snapshot_id)
+        validate_integer("range_start", range_start)
+        validate_integer("insert_before", insert_before)
         validate_integer("range_length", range_length, minimum=1)
         payload: dict[str, Any] = {
             "range_start": range_start,
@@ -260,6 +293,20 @@ class Playlists(Resource):
             f"/playlists/{playlist_id}/images", require_user=False
         )
         return [validate_model(Image, item) for item in list_response(data)]
+
+    async def upload_cover_image(self, playlist_id: str, jpeg: bytes) -> None:
+        playlist_id = validate_id(playlist_id)
+        if not isinstance(jpeg, bytes):
+            raise TypeError("Pass JPEG bytes without Base64 encoding")
+        if not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9"):
+            raise ValueError("Expected JPEG image data")
+        if len(jpeg) > _MAX_COVER_BYTES * 3 // 4:
+            raise ValueError("Base64-encoded cover must not exceed 256 KiB")
+        await self._http.put(
+            f"/playlists/{playlist_id}/images",
+            content=base64.b64encode(jpeg),
+            headers={"Content-Type": "image/jpeg"},
+        )
 
     async def _write_batches(
         self,
@@ -311,10 +358,10 @@ class Playlists(Resource):
         return snapshot
 
     async def iter_search(
-        self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> AsyncIterator[SimplifiedPlaylist | None]:
-        async for item in iter_offset_items(
-            self.search, limit=limit, offset=offset, query=query, **kwargs
+        async for item in self._search_pages(
+            self.search, query, limit=limit, offset=offset, market=market
         ):
             yield item
 
@@ -327,13 +374,17 @@ class Playlists(Resource):
         market: str | None = None,
         additional_types: Iterable[str] | None = None,
     ) -> AsyncIterator[PlaylistItem]:
+        types = (
+            coalesce_items(additional_types) if additional_types is not None else None
+        )
         async for item in iter_offset_items(
             self.items,
             limit=limit,
             offset=offset,
+            max_page_size=_MAX_ITEMS_PER_REQUEST,
             playlist_id=playlist_id,
             market=market,
-            additional_types=additional_types,
+            additional_types=types,
         ):
             yield item
 
@@ -344,3 +395,36 @@ class Playlists(Resource):
             self.list, limit=limit, offset=offset, **kwargs
         ):
             yield item
+
+
+def _playlist_http(
+    http: SpotifyAPIClient | _PlaylistClient | None, client: _PlaylistClient | None
+) -> SpotifyAPIClient:
+    if http is None and client is not None:
+        return client.http
+    if http is None or client is not None:
+        raise TypeError("Pass one HTTP or Spotify client")
+    if isinstance(http, SpotifyAPIClient):
+        return http
+    return http.http
+
+
+def _read_params(
+    market: str | None, fields: str | None, additional_types: Iterable[str] | None
+) -> dict[str, str | int]:
+    params: dict[str, str | int] = {}
+    market = validate_market(market)
+    if market:
+        params["market"] = market
+    if fields is not None:
+        if not fields.strip():
+            raise ValueError("Playlist fields must not be empty")
+        params["fields"] = fields
+    if additional_types is not None:
+        params["additional_types"] = validate_types(additional_types)
+    return params
+
+
+def _validate_snapshot(value: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("snapshot_id must be a nonempty string")

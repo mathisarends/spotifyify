@@ -1224,6 +1224,7 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
+    { name = "pyyaml" },
     { name = "smelt-cli", extra = ["policy"] },
 ]
 examples = [
@@ -1231,6 +1232,7 @@ examples = [
 ]
 schema = [
     { name = "datamodel-code-generator" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -1248,10 +1250,14 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=1.1.0,<2" },
     { name = "pytest-cov", specifier = ">=6.2.1,<7" },
     { name = "pytest-mock", specifier = ">=3.14.1,<4" },
+    { name = "pyyaml", specifier = ">=6,<7" },
     { name = "smelt-cli", extras = ["policy"], specifier = "==0.37.0" },
 ]
 examples = [{ name = "mcp", specifier = ">=2,<3" }]
-schema = [{ name = "datamodel-code-generator", specifier = "==0.88.0" }]
+schema = [
+    { name = "datamodel-code-generator", specifier = "==0.88.0" },
+    { name = "pyyaml", specifier = ">=6,<7" },
+]
 
 [[package]]
 name = "sse-starlette"

@@ -60,6 +60,22 @@ class TestArtists(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(result, PagingArtistDiscographyAlbum)
         call_kwargs = self.http.get.call_args
         self.assertEqual(call_kwargs.kwargs["params"]["include_groups"], "album,single")
+        self.assertEqual(call_kwargs.kwargs["params"]["limit"], 10)
+
+    async def test_discography_limit_rejects_an_oversized_page(self):
+        with self.assertRaises(ValueError):
+            await self.artists.albums("x", limit=11)
+        self.http.get.assert_not_awaited()
+
+    async def test_discography_rejects_an_unknown_group(self):
+        with self.assertRaises(ValueError):
+            await self.artists.albums("x", include_groups="track")
+        self.http.get.assert_not_awaited()
+
+    async def test_iter_albums_uses_the_discography_maximum(self):
+        self.http.get.return_value = paging()
+        self.assertEqual([item async for item in self.artists.iter_albums("x")], [])
+        self.assertEqual(self.http.get.call_args.kwargs["params"]["limit"], 10)
 
     async def test_related(self):
         self.http.get.return_value = {"artists": [artist(id="r1", name="Related")]}

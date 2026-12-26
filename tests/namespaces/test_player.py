@@ -48,6 +48,7 @@ class TestPlayer(unittest.IsolatedAsyncioTestCase):
                     "/me/player/play",
                     params={"device_id": "d1"},
                     payload={"context_uri": "spotify:album:abc"},
+                    retry_safe=False,
                 )
             ],
         )
@@ -87,7 +88,7 @@ class TestPlayer(unittest.IsolatedAsyncioTestCase):
         await self.player.seek(30000)
         self.assertEqual(
             self.http.put.await_args_list,
-            [call("/me/player/seek", params={"position_ms": 30000})],
+            [call("/me/player/seek", params={"position_ms": 30000}, retry_safe=False)],
         )
 
     async def test_repeat(self):

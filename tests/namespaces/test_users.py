@@ -46,9 +46,8 @@ class TestUsers(unittest.IsolatedAsyncioTestCase):
             self.http.put.await_args_list,
             [
                 call(
-                    "/me/following",
-                    params={"type": "artist"},
-                    payload={"ids": ["id1", "id2"]},
+                    "/me/library",
+                    params={"uris": "spotify:artist:id1,spotify:artist:id2"},
                 )
             ],
         )
@@ -58,11 +57,7 @@ class TestUsers(unittest.IsolatedAsyncioTestCase):
         await self.users.unfollow("artist", ["id1"])
         self.assertEqual(
             self.http.delete.await_args_list,
-            [
-                call(
-                    "/me/following", params={"type": "artist"}, payload={"ids": ["id1"]}
-                )
-            ],
+            [call("/me/library", params={"uris": "spotify:artist:id1"})],
         )
 
     async def test_check_following(self):
@@ -73,8 +68,8 @@ class TestUsers(unittest.IsolatedAsyncioTestCase):
             self.http.get.await_args_list,
             [
                 call(
-                    "/me/following/contains",
-                    params={"type": "artist", "ids": "id1,id2"},
+                    "/me/library/contains",
+                    params={"uris": "spotify:artist:id1,spotify:artist:id2"},
                 )
             ],
         )
