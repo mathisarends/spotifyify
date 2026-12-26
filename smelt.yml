@@ -115,7 +115,8 @@ ignore:
     paths: [spotifyify/models/playlists.py, spotifyify/models/tracks.py]
     reason: >-
       Spotify's OpenAPI schema leaves linked_from untyped, and a playlist projection
-      holds only the item fields that the caller selected.
+      holds only the item fields that the caller selected. JsonValue would make type
+      checkers reject nested lookups in code that uses the published fields.
   - rule: typing/untyped-dict-return
     paths: [spotifyify/cache_handler.py]
     reason: >-
@@ -128,11 +129,11 @@ ignore:
       name their album. The models import each other only for type checking and
       spotifyify.models resolves the references with model_rebuild.
   - rule: modeling/forbidden-class-affix
-    paths: [spotifyify/models/**]
+    paths: [spotifyify/models/albums.py, spotifyify/models/audiobooks.py, spotifyify/models/episodes.py, spotifyify/models/shows.py]
     reason: AlbumBase, ShowBase and the other base models keep the component names of Spotify's OpenAPI schema.
   - rule: modeling/implicit-duration-unit
-    paths: [spotifyify/models/**]
-    reason: Response fields keep Spotify's wire names, such as duration in audio analysis.
+    paths: [spotifyify/models/audio.py]
+    reason: The duration fields of the audio analysis keep Spotify's wire names.
   - rule: pydantic/forbidden-settings-default
     paths: [spotifyify/credentials.py]
     reason: >-
