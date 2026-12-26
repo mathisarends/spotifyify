@@ -105,23 +105,12 @@ docs:
     docs/*.md: 800
 
 ignore:
-  - rule: typing/untyped-dict-return
-    paths: [spotifyify/http/response.py, spotifyify/http/serialization.py]
-    reason: The HTTP layer owns the JSON wire format and passes bodies on before a response model validates them.
-  - rule: typing/untyped-dict-field
-    paths: [spotifyify/http/transport.py]
-    reason: HttpRequest carries the serialized JSON body and query parameters that the transport sends unchanged.
   - rule: typing/untyped-dict-field
     paths: [spotifyify/models/playlists.py, spotifyify/models/tracks.py]
     reason: >-
       Spotify's OpenAPI schema leaves linked_from untyped, and a playlist projection
       holds only the item fields that the caller selected. JsonValue would make type
       checkers reject nested lookups in code that uses the published fields.
-  - rule: typing/untyped-dict-return
-    paths: [spotifyify/cache_handler.py]
-    reason: >-
-      CacheHandler is the public contract for custom token caches since 0.9; it
-      exchanges the JSON token record that the cache file stores.
   - rule: architecture/import-cycle
     paths: [spotifyify/models/**]
     reason: >-
@@ -146,8 +135,8 @@ ignore:
     paths: [spotifyify/schemas.py]
     reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
   - rule: api/misplaced-dunder-all
-    paths: [spotifyify/schemas.py, spotifyify/spotifyify.py]
-    reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
+    paths: [spotifyify/schemas.py]
+    reason: Type checkers accept the re-exported 0.9 names of a typed package only through __all__.
 
 rules:
   docs/excess-paragraph-words: {max: 60}
