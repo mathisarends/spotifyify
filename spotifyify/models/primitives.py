@@ -111,6 +111,7 @@ class AlbumGroup(Enum):
 
 
 class ChapterObjectType(Enum):
+    chapter = "chapter"
     episode = "episode"
 
 

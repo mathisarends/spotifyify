@@ -27,7 +27,7 @@ async def lifespan(_server: MCPServer) -> AsyncIterator[AppContext]:
             SpotifyScope.USER_READ_PLAYBACK_STATE,
             SpotifyScope.USER_MODIFY_PLAYBACK_STATE,
         ],
-        api_mode=os.environ.get("SPOTIFYIFY_API_MODE", "development"),
+        api_mode=os.environ.get("SPOTIFYIFY_API_MODE", "personal"),
         cache_profile=os.environ.get("SPOTIFYIFY_PROFILE", "default"),
     ) as spotify:
         yield AppContext(spotify)

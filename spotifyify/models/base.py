@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 
 class SpotifyModel(BaseModel):
-    model_config = ConfigDict(extra="allow")
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="allow")
     _legacy_aliases: ClassVar[dict[str, str]] = {}
 
     @model_validator(mode="before")

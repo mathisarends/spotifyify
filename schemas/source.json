@@ -1,7 +1,18 @@
 {
-  "url": "https://developer.spotify.com/reference/web-api/open-api-schema.yaml",
-  "retrieved_on": "2026-11-03",
-  "sha256": "2d888d731358ae8a97126ffd4117d257305943f06721734abe9af24962bf38c3",
+  "sources": {
+    "personal": {
+      "file": "spotify.personal.openapi.yaml.gz",
+      "url": "https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml",
+      "retrieved_on": "2026-12-26",
+      "sha256": "ea5aeb34783a642cb766fa8091f06527caf7cbdc9d60ad2a3b827fe5512aae87"
+    },
+    "business": {
+      "file": "spotify.business.openapi.yaml.gz",
+      "url": "https://developer.spotify.com/reference/web-api/open-api-schema-business.yaml",
+      "retrieved_on": "2026-12-26",
+      "sha256": "e19d59267c20a39de45039da0e382f7c4a08c20513fccffd5e5d57b87dabcd96"
+    }
+  },
   "generator_version": "0.88.0",
   "generator_args": [
     "--input-file-type",

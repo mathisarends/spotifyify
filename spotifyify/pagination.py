@@ -14,11 +14,14 @@ async def iter_offset_items[T](
     *,
     limit: int = 50,
     offset: int = 0,
+    max_page_size: int = 50,
+    stop_at: int | None = None,
     **kwargs: Any,
 ) -> AsyncIterator[T]:
-    validate_page(limit, offset)
-    while True:
-        response = await fetch(limit=limit, offset=offset, **kwargs)
+    validate_page(limit, offset, maximum=max_page_size)
+    while stop_at is None or offset < stop_at:
+        page_size = min(limit, stop_at - offset) if stop_at is not None else limit
+        response = await fetch(limit=page_size, offset=offset, **kwargs)
         for item in response.items or []:
             yield item
         if not response.next:

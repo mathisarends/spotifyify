@@ -2,6 +2,21 @@
 
 from __future__ import annotations
 
+from spotifyify.http import Clock
+
+
+class ManualClock(Clock):
+    def __init__(self) -> None:
+        self.seconds = 0.0
+        self.waits: list[float] = []
+
+    def monotonic(self) -> float:
+        return self.seconds
+
+    async def sleep(self, seconds: float) -> None:
+        self.waits.append(seconds)
+        self.seconds += seconds
+
 
 def paging(**overrides) -> dict:
     base = {

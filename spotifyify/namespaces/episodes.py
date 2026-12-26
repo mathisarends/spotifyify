@@ -1,23 +1,15 @@
 from collections.abc import AsyncIterator, Iterable
-from typing import Any
 
 from spotifyify.http import validate_model
 from spotifyify.models import Episode, PagingSimplifiedEpisode, SimplifiedEpisode
 from spotifyify.namespaces.base import Resource
-from spotifyify.pagination import iter_offset_items
-from spotifyify.validation import (
-    market as validate_market,
-    page as validate_page,
-    spotify_id as validate_id,
-)
+from spotifyify.validation import market as validate_market, spotify_id as validate_id
 
 
 class Episodes(Resource):
     async def search(
         self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> PagingSimplifiedEpisode:
-        validate_page(limit, offset)
-        market = validate_market(market)
         return await self._search(
             "episode",
             query,
@@ -48,9 +40,9 @@ class Episodes(Resource):
         )
 
     async def iter_search(
-        self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> AsyncIterator[SimplifiedEpisode | None]:
-        async for item in iter_offset_items(
-            self.search, limit=limit, offset=offset, query=query, **kwargs
+        async for item in self._search_pages(
+            self.search, query, limit=limit, offset=offset, market=market
         ):
             yield item

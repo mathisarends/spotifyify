@@ -8,8 +8,34 @@
   Omit the argument instead. They accept any mapping and copy it, and
   `error.details` is still a `dict`.
 
+### Fixed
+
+- A token response with `"refresh_token": null` or `"scope": null` no longer drops
+  the known refresh token or scopes. Both now count as omitted.
+- Validate every ID and URI before sending a batch. A blank playlist URI now
+  raises `ValueError`. An explicit `replace(id, [])` still clears the playlist.
+- Enforce the 1,000-result search window, shorten the final iterator page,
+  cap artist discographies at 10 and support 100 playlist items per page.
+- Read local playlist tracks, mixed show episodes and chapters, missing album
+  genres, nullable simplified audiobook counts and nested playback restrictions.
+  Existing flat playback action accessors remain available.
+- Preserve the longest rate-limit deadline after every 429, even on a final
+  attempt. Handle malformed delays and unrepresentable UTC timestamps.
+  Prevent ambiguous retries of play, seek and reorder commands.
+
 ### Changed
 
+- Default to Spotify Personal. Select Business with `api_mode="business"`.
+  The earlier `development` and `extended` values keep working. Both tiers use
+  modern playlist and library routes. Accessible public playlist contents can
+  use client credentials. `new_releases(country=...)` warns and ignores the
+  retired parameter.
+- Use tier-specific batch endpoints, deduplicate IDs per call and restore
+  original positions. `concurrency` now limits active requests across the client.
+  Later library write failures report partial progress through `SpotifyBatchError`.
+- Retry transient read failures within a shared request budget. Refresh a
+  rejected managed token once, coordinating concurrent 401 responses.
+  Hook failures are isolated and async handlers have a configurable timeout.
 - A closed `SpotifyAPIClient` raises `SpotifyClientClosedError`. It subclasses
   both `SpotifyError` and `RuntimeError`, so existing `except RuntimeError`
   handlers keep working.
@@ -27,23 +53,31 @@
   how the client has always called it. Existing providers still match.
 - `RetryPolicy` names the invalid argument when a backoff, wait or jitter value
   is negative or not finite.
-
 - `CacheHandler.get_cached_token()` and the JSON helpers in `spotifyify.http` are
   annotated with `JsonValue` instead of `Any`. Type checkers now ask callers to check
   a value before use. Custom handlers that return `dict[str, Any]` still match.
 
-### Fixed
-
-- A token response with `"refresh_token": null` or `"scope": null` no longer drops
-  the known refresh token or scopes. Both now count as omitted.
-
 ### Added
 
+- Add multi-type `search` with `best_match`, audiobook and chapter resources,
+  saved audiobooks, mixed library URI operations, playlist detail projections,
+  cover upload and `player.currently_playing()`. Business apps can browse
+  categories and markets. Player history accepts a market.
+- Add `RateLimiter`, `QuotaStore`, `MemoryQuotaStore`, `SpotifyQuotaExceededError`,
+  `SpotifyQuotaStoreError`, `SpotifyTimeoutError`, `RefreshingTokenProvider` and sanitized `on_event`
+  notifications alongside the existing `on_retry` hook.
 - `spotifyify.oauth2` exports `capture_local_code`, `parse_callback_url` and
   `TokenInfo`. The `spotifyify.oauth2.callback` import path still works.
+- The published `Playlists(client=spotify)` constructor still accepts a
+  high-level client alongside the low-level `Playlists(http)` form.
 
 ### Internal
 
+- Pin both official Spotify contracts. Verify active operations, response
+  models and batch limits offline. Compare upstream changes on manual CI runs
+  and weekly main pushes. Add separate read-only app and user smoke checks.
+- Check the installed package with `pyright --verifytypes` and declare explicit
+  types for shared Pydantic configuration, HTTP options and context managers.
 - `spotifyify.http.HttpTransport` takes `timeout_seconds` and sends one
   `HttpRequest` value. Resource namespaces receive the `SpotifyAPIClient`.
 - `spotifyify.utils` moved into `spotifyify.validation`, and

@@ -31,7 +31,6 @@ class AlbumBase(SpotifyModel):
     )
     available_markets: list[str] | None = Field(
         None,
-        deprecated=True,
         description="The markets in which the album is available: [ISO 3166-1 alpha-2 country codes](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2). _**NOTE**: an album is considered available in a market when at least 1 of its tracks is available in that market._\n",
         examples=[["CA", "BR", "IT"]],
     )
@@ -86,7 +85,6 @@ class SimplifiedAlbum(AlbumBase):
 class ArtistDiscographyAlbum(SimplifiedAlbum):
     album_group: AlbumGroup | None = Field(
         None,
-        deprecated=True,
         description="This field describes the relationship between the artist and the album.\n",
         examples=["compilation"],
     )
@@ -105,13 +103,13 @@ class Album(AlbumBase):
         ..., description="Known external IDs for the album.\n"
     )
     genres: list[str] = Field(
-        ...,
+        default_factory=list,
         deprecated=True,
         description="**Deprecated** The array is always empty.\n",
         examples=[[]],
     )
     label: str | None = Field(
-        None, deprecated=True, description="The label associated with the album.\n"
+        None, description="The label associated with the album.\n"
     )
     popularity: int | None = Field(
         None,

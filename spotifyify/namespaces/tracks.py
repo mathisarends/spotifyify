@@ -1,5 +1,4 @@
 from collections.abc import AsyncIterator, Iterable
-from typing import Any
 
 from spotifyify.http import validate_model
 from spotifyify.models import (
@@ -7,20 +6,13 @@ from spotifyify.models import (
     Track,
 )
 from spotifyify.namespaces.base import Resource
-from spotifyify.pagination import iter_offset_items
-from spotifyify.validation import (
-    market as validate_market,
-    page as validate_page,
-    spotify_id as validate_id,
-)
+from spotifyify.validation import market as validate_market, spotify_id as validate_id
 
 
 class Tracks(Resource):
     async def search(
         self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> PagingTrack:
-        validate_page(limit, offset)
-        market = validate_market(market)
         return await self._search(
             "track", query, limit=limit, offset=offset, market=market, model=PagingTrack
         )
@@ -42,13 +34,17 @@ class Tracks(Resource):
     ) -> list[Track | None]:
         market = validate_market(market)
         return await self._get_many(
-            "tracks", track_ids, Track, batch_size=50, market=market
+            "tracks",
+            track_ids,
+            Track,
+            batch_size=self._http.api_mode.track_batch_size,
+            market=market,
         )
 
     async def iter_search(
-        self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> AsyncIterator[Track]:
-        async for item in iter_offset_items(
-            self.search, limit=limit, offset=offset, query=query, **kwargs
+        async for item in self._search_pages(
+            self.search, query, limit=limit, offset=offset, market=market
         ):
             yield item

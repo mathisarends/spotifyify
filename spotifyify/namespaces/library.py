@@ -9,11 +9,13 @@ from spotifyify.models import (
     PagingSavedEpisode,
     PagingSavedShow,
     PagingSavedTrack,
+    PagingSimplifiedAudiobook,
     PagingTrack,
     SavedAlbum,
     SavedEpisode,
     SavedShow,
     SavedTrack,
+    SimplifiedAudiobook,
     Track,
 )
 from spotifyify.namespaces.base import Resource
@@ -22,6 +24,41 @@ from spotifyify.validation import market as validate_market, page as validate_pa
 
 
 class Library(Resource):
+    async def save(self, uris: Iterable[str]) -> None:
+        await self._library_write(None, uris)
+
+    async def remove(self, uris: Iterable[str]) -> None:
+        await self._library_write(None, uris, remove=True)
+
+    async def check(self, uris: Iterable[str]) -> list[bool]:
+        return await self._library_check(None, uris)
+
+    async def saved_audiobooks(
+        self, *, limit: int = 20, offset: int = 0
+    ) -> PagingSimplifiedAudiobook:
+        validate_page(limit, offset)
+        data = await self._http.get(
+            "/me/audiobooks", params={"limit": limit, "offset": offset}
+        )
+        return validate_model(PagingSimplifiedAudiobook, data)
+
+    async def iter_saved_audiobooks(
+        self, *, limit: int = 50, offset: int = 0
+    ) -> AsyncIterator[SimplifiedAudiobook]:
+        async for book in iter_offset_items(
+            self.saved_audiobooks, limit=limit, offset=offset
+        ):
+            yield book
+
+    async def save_audiobooks(self, audiobook_ids: Iterable[str]) -> None:
+        await self._library_write("audiobook", audiobook_ids)
+
+    async def remove_audiobooks(self, audiobook_ids: Iterable[str]) -> None:
+        await self._library_write("audiobook", audiobook_ids, remove=True)
+
+    async def check_audiobooks(self, audiobook_ids: Iterable[str]) -> list[bool]:
+        return await self._library_check("audiobook", audiobook_ids)
+
     async def saved_tracks(
         self,
         *,
@@ -68,9 +105,13 @@ class Library(Resource):
         *,
         limit: int = 20,
         offset: int = 0,
+        market: str | None = None,
     ) -> PagingSavedEpisode:
         validate_page(limit, offset)
+        market = validate_market(market)
         params: dict[str, Any] = {"limit": limit, "offset": offset}
+        if market:
+            params["market"] = market
         data = await self._http.get("/me/episodes", params=params)
         return validate_model(PagingSavedEpisode, data)
 

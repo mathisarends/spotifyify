@@ -41,6 +41,7 @@ from spotifyify.models.episodes import (
     EpisodeRestriction,
     ResumePoint,
     SavedEpisode,
+    ShowEpisode,
     SimplifiedEpisode,
 )
 from spotifyify.models.paging import (
@@ -58,6 +59,7 @@ from spotifyify.models.paging import (
     PagingSavedEpisode,
     PagingSavedShow,
     PagingSavedTrack,
+    PagingShowEpisodes,
     PagingSimplifiedAlbum,
     PagingSimplifiedAudiobook,
     PagingSimplifiedChapter,
@@ -68,19 +70,25 @@ from spotifyify.models.paging import (
 )
 from spotifyify.models.player import (
     Context,
+    CurrentlyPlaying,
     Device,
     Disallows,
+    PlaybackActions,
     PlaybackState,
     PlayerQueue,
     Queue,
 )
 from spotifyify.models.playlists import (
+    LocalAlbum,
+    LocalTrack,
     Playlist,
+    PlaylistDetailsProjection,
     PlaylistItem,
     PlaylistItemProjection,
     PlaylistItemsRef,
     PlaylistProjection,
     SimplifiedPlaylist,
+    VideoThumbnail,
 )
 from spotifyify.models.primitives import (
     AlbumGroup,
@@ -113,6 +121,7 @@ from spotifyify.models.primitives import (
     UserObjectType,
     VolumePercent,
 )
+from spotifyify.models.search import BestMatch, SearchResults, SearchType
 from spotifyify.models.shows import (
     SavedShow,
     Show,
@@ -149,6 +158,7 @@ __all__ = [
     "AudiobookBase",
     "AudiobookObjectType",
     "Author",
+    "BestMatch",
     "Category",
     "Chapter",
     "ChapterBase",
@@ -157,6 +167,7 @@ __all__ = [
     "Confidence",
     "Context",
     "Copyright",
+    "CurrentlyPlaying",
     "Cursor",
     "CursorPaging",
     "CursorPagingPlayHistory",
@@ -176,6 +187,8 @@ __all__ = [
     "Image",
     "Key",
     "LinkedTrack",
+    "LocalAlbum",
+    "LocalTrack",
     "Loudness",
     "Meta",
     "Mode",
@@ -193,6 +206,7 @@ __all__ = [
     "PagingSavedEpisode",
     "PagingSavedShow",
     "PagingSavedTrack",
+    "PagingShowEpisodes",
     "PagingSimplifiedAlbum",
     "PagingSimplifiedAudiobook",
     "PagingSimplifiedChapter",
@@ -201,9 +215,11 @@ __all__ = [
     "PagingSimplifiedTrack",
     "PagingTrack",
     "PlayHistory",
+    "PlaybackActions",
     "PlaybackState",
     "PlayerQueue",
     "Playlist",
+    "PlaylistDetailsProjection",
     "PlaylistItem",
     "PlaylistItemProjection",
     "PlaylistItemsRef",
@@ -222,10 +238,13 @@ __all__ = [
     "SavedEpisode",
     "SavedShow",
     "SavedTrack",
+    "SearchResults",
+    "SearchType",
     "Section",
     "Segment",
     "Show",
     "ShowBase",
+    "ShowEpisode",
     "ShowObjectType",
     "SimplifiedAlbum",
     "SimplifiedArtist",
@@ -244,6 +263,7 @@ __all__ = [
     "TrackRestriction",
     "User",
     "UserObjectType",
+    "VideoThumbnail",
     "VolumePercent",
 ]
 

@@ -1,30 +1,45 @@
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from itertools import chain
-from typing import Any
 
 from pydantic import BaseModel
 
 from spotifyify.batching import bounded_map, chunks
 from spotifyify.client import SpotifyAPIClient
-from spotifyify.config import ApiMode
+from spotifyify.config import SEARCH_WINDOW
 from spotifyify.exceptions import (
-    SpotifyAPIError,
+    SpotifyBatchError,
+    SpotifyError,
     SpotifyResponseError,
     SpotifyUnsupportedOperation,
 )
-from spotifyify.http import list_response, object_response, validate_model
-from spotifyify.validation import coalesce_items, spotify_id
+from spotifyify.http import list_response, validate_model
+from spotifyify.models import Paging
+from spotifyify.namespaces.search import Search
+from spotifyify.pagination import iter_offset_items
+from spotifyify.validation import coalesce_items, spotify_id, uri
+
+_LIBRARY_KINDS = (
+    "track",
+    "album",
+    "episode",
+    "show",
+    "audiobook",
+    "artist",
+    "user",
+    "playlist",
+)
+_LIBRARY_BATCH_SIZE = 40
 
 
 class Resource:
     def __init__(self, http: SpotifyAPIClient) -> None:
         self._http = http
 
-    def _require_extended(self, operation: str) -> None:
-        if self._http.api_mode != ApiMode.EXTENDED:
+    def _require_business(self, operation: str) -> None:
+        if not self._http.api_mode.is_business:
             raise SpotifyUnsupportedOperation(
-                f"{operation} is unavailable in Development Mode. "
-                "Use api_mode='extended' only for an app with Extended Quota access."
+                f"{operation} is unavailable on Personal. "
+                "Use api_mode='business' only for an app with Business access."
             )
 
     async def _search[T: BaseModel](
@@ -37,22 +52,30 @@ class Resource:
         offset: int,
         market: str | None = None,
     ) -> T:
-        maximum = 10 if self._http.api_mode == ApiMode.DEVELOPMENT else 50
-        if not isinstance(query, str) or not query.strip():
-            raise ValueError("Search query must not be empty")
-        if not 1 <= limit <= maximum or not 0 <= offset <= 1000:
-            raise ValueError(f"Search requires limit 1..{maximum} and offset 0..1000")
-        params: dict[str, Any] = {
-            "q": query,
-            "type": kind,
-            "limit": limit,
-            "offset": offset,
-        }
-        if market:
-            params["market"] = market
-        data = await self._http.get("/search", params=params, require_user=False)
-        results = object_response(data).get(f"{kind}s")
-        return validate_model(model, object_response(results))
+        search = Search(self._http)
+        results = await search(
+            query, types=kind, limit=limit, offset=offset, market=market
+        )
+        return validate_model(model, getattr(results, f"{kind}s"))
+
+    def _search_pages[T](
+        self,
+        fetch: Callable[..., Awaitable[Paging[T]]],
+        query: str,
+        *,
+        limit: int,
+        offset: int,
+        market: str | None,
+    ) -> AsyncIterator[T]:
+        return iter_offset_items(
+            fetch,
+            limit=limit,
+            offset=offset,
+            query=query,
+            market=market,
+            max_page_size=self._http.api_mode.search_limit,
+            stop_at=SEARCH_WINDOW,
+        )
 
     async def _get_many[T: BaseModel](
         self,
@@ -64,30 +87,15 @@ class Resource:
         market: str | None = None,
     ) -> list[T | None]:
         values = [spotify_id(value) for value in coalesce_items(ids)]
-        params = {"market": market} if market else {}
-        if self._http.api_mode == ApiMode.DEVELOPMENT:
-
-            async def get_one(item_id: str) -> T | None:
-                try:
-                    data = await self._http.get(
-                        f"/{resource}/{item_id}",
-                        params=params or None,
-                        require_user=False,
-                    )
-                except SpotifyAPIError as exc:
-                    if exc.status_code == 404:
-                        return None
-                    raise
-                return validate_model(model, data)
-
-            return await bounded_map(
-                get_one, values, concurrency=self._http.concurrency
-            )
+        unique = list(dict.fromkeys(values))
 
         async def get_batch(batch: list[str]) -> list[T | None]:
+            params = {"ids": ",".join(batch)}
+            if market:
+                params["market"] = market
             data = await self._http.get(
                 f"/{resource}",
-                params={"ids": ",".join(batch), **params},
+                params=params,
                 require_user=False,
             )
             items = list_response(data, resource)
@@ -98,39 +106,38 @@ class Resource:
             return [_validate_optional(model, item) for item in items]
 
         batches = await bounded_map(
-            get_batch, chunks(values, batch_size), concurrency=self._http.concurrency
+            get_batch, chunks(unique, batch_size), concurrency=self._http.concurrency
         )
-        return list(chain.from_iterable(batches))
+        by_id = dict(zip(unique, chain.from_iterable(batches), strict=True))
+        return [by_id[value] for value in values]
 
     async def _library_write(
-        self, kind: str, ids: Iterable[str], *, remove: bool = False
+        self, kind: str | None, ids: Iterable[str], *, remove: bool = False
     ) -> None:
-        values = [spotify_id(value) for value in coalesce_items(ids)]
+        values = _library_uris(kind, ids)
         action = self._http.delete if remove else self._http.put
-        if self._http.api_mode == ApiMode.DEVELOPMENT:
-            for batch in chunks(values, 40):
-                await action(
-                    "/me/library",
-                    params={
-                        "uris": ",".join(f"spotify:{kind}:{value}" for value in batch)
-                    },
-                )
-        else:
-            for batch in chunks(values, 50):
-                await action(f"/me/{kind}s", params={"ids": ",".join(batch)})
+        completed = 0
+        for batch in chunks(values, _LIBRARY_BATCH_SIZE):
+            try:
+                await action("/me/library", params={"uris": ",".join(batch)})
+            except SpotifyError as exc:
+                if not completed:
+                    raise
+                raise SpotifyBatchError(
+                    "library.remove" if remove else "library.save",
+                    completed_items=completed,
+                    total_items=len(values),
+                    snapshot_id=None,
+                ) from exc
+            completed += len(batch)
 
-    async def _library_check(self, kind: str, ids: Iterable[str]) -> list[bool]:
-        values = [spotify_id(value) for value in coalesce_items(ids)]
+    async def _library_check(self, kind: str | None, ids: Iterable[str]) -> list[bool]:
+        values = _library_uris(kind, ids)
         result: list[bool] = []
-        modern = self._http.api_mode == ApiMode.DEVELOPMENT
-        for batch in chunks(values, 40 if modern else 50):
-            path = "/me/library/contains" if modern else f"/me/{kind}s/contains"
-            params = (
-                {"uris": ",".join(f"spotify:{kind}:{value}" for value in batch)}
-                if modern
-                else {"ids": ",".join(batch)}
+        for batch in chunks(values, _LIBRARY_BATCH_SIZE):
+            response = await self._http.get(
+                "/me/library/contains", params={"uris": ",".join(batch)}
             )
-            response = await self._http.get(path, params=params)
             data = list_response(response)
             if len(data) != len(batch) or any(
                 type(value) is not bool for value in data
@@ -142,7 +149,14 @@ class Resource:
         return result
 
 
-def _validate_optional[T: BaseModel](model: type[T], item: Any) -> T | None:
+def _library_uris(kind: str | None, ids: Iterable[str]) -> list[str]:
+    values = coalesce_items(ids)
+    if kind is None:
+        return [uri(value, kinds=_LIBRARY_KINDS) for value in values]
+    return [f"spotify:{kind}:{spotify_id(value)}" for value in values]
+
+
+def _validate_optional[T: BaseModel](model: type[T], item: object) -> T | None:
     if item is None:
         return None
     return validate_model(model, item)
