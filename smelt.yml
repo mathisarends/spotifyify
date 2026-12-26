@@ -135,8 +135,8 @@ ignore:
     paths: [spotifyify/schemas.py]
     reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
   - rule: api/misplaced-dunder-all
-    paths: [spotifyify/schemas.py, spotifyify/spotifyify.py]
-    reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
+    paths: [spotifyify/schemas.py]
+    reason: Type checkers accept the re-exported 0.9 names of a typed package only through __all__.
 
 rules:
   docs/excess-paragraph-words: {max: 60}
