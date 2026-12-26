@@ -111,11 +111,6 @@ ignore:
       Spotify's OpenAPI schema leaves linked_from untyped, and a playlist projection
       holds only the item fields that the caller selected. JsonValue would make type
       checkers reject nested lookups in code that uses the published fields.
-  - rule: typing/untyped-dict-return
-    paths: [spotifyify/cache_handler.py]
-    reason: >-
-      CacheHandler is the public contract for custom token caches since 0.9; it
-      exchanges the JSON token record that the cache file stores.
   - rule: architecture/import-cycle
     paths: [spotifyify/models/**]
     reason: >-

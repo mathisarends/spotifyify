@@ -8,12 +8,14 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+from pydantic import JsonValue
+
 logger = logging.getLogger(__name__)
 
 
 class CacheHandler(abc.ABC):
     @abc.abstractmethod
-    def get_cached_token(self) -> dict[str, Any] | None:
+    def get_cached_token(self) -> dict[str, JsonValue] | None:
         """Return the stored token record, or None when nothing usable is stored."""
         raise NotImplementedError
 
@@ -30,7 +32,7 @@ class MemoryCacheHandler(CacheHandler):
     def __init__(self, token_info: dict[str, Any] | None = None) -> None:
         self._token_info = deepcopy(token_info)
 
-    def get_cached_token(self) -> dict[str, Any] | None:
+    def get_cached_token(self) -> dict[str, JsonValue] | None:
         logger.debug("Reading token from memory cache")
         return deepcopy(self._token_info)
 
@@ -56,7 +58,7 @@ class CacheFileHandler(CacheHandler):
             else _default_cache_path(client_id, profile)
         )
 
-    def get_cached_token(self) -> dict[str, Any] | None:
+    def get_cached_token(self) -> dict[str, JsonValue] | None:
         if not self.cache_path.exists():
             logger.debug("Token cache file does not exist: path=%s", self.cache_path)
             return None

@@ -28,6 +28,10 @@
 - `RetryPolicy` names the invalid argument when a backoff, wait or jitter value
   is negative or not finite.
 
+- `CacheHandler.get_cached_token()` and the JSON helpers in `spotifyify.http` are
+  annotated with `JsonValue` instead of `Any`. Type checkers now ask callers to check
+  a value before use. Custom handlers that return `dict[str, Any]` still match.
+
 ### Fixed
 
 - A token response with `"refresh_token": null` or `"scope": null` no longer drops
