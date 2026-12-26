@@ -26,10 +26,56 @@ jobs:
         run: uv python install 3.13
 
       - name: Install dependencies
-        run: uv sync --locked --python 3.13 --group dev --group examples
+        run: uv sync --locked --python 3.13 --group dev --group examples --group schema
 
       - name: Run repository checks
         run: uv run --locked --no-sync prek run --all-files --show-diff-on-failure
+
+      - name: Generate and compile both offline comparison models
+        run: |
+          uv run --locked --no-sync python tools/generate_models.py
+          uv run --locked --no-sync python -m py_compile build/spotify-{personal,business}-baseline.py
+
+      - name: Check public types in a non-editable installation
+        run: uv run --locked --no-editable --python 3.13 pyright --verifytypes spotifyify --ignoreexternal
+
+  upstream:
+    name: Compare Spotify schemas on manual runs and the first main push each week
+    if: github.workflow == 'CI' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine UTC week
+        id: week
+        run: echo "key=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Reuse a successful comparison of the same pins
+        uses: actions/cache@v4
+        id: last-check
+        if: github.event_name == 'push'
+        with:
+          path: build/spotify-schema/verified
+          key: spotify-schemas-${{ steps.week.outputs.key }}-${{ hashFiles('schemas/**', 'tools/spotify_schema.py') }}
+
+      - uses: astral-sh/setup-uv@v4
+        if: steps.last-check.outputs.cache-hit != 'true'
+
+      - name: Report changes without replacing the pins
+        if: steps.last-check.outputs.cache-hit != 'true'
+        run: |
+          uv run --locked --only-group schema --python 3.13 python tools/spotify_schema.py --check-upstream
+          touch build/spotify-schema/verified
+
+      - name: Save review candidates and semantic reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spotify-schema-review
+          path: build/spotify-schema/
+          if-no-files-found: ignore
 
   test:
     strategy:
@@ -60,7 +106,7 @@ jobs:
       - name: Typecheck public package
         run: uv run --no-sync pyright
 
-      - name: Verify pinned schema
+      - name: Verify both pinned schemas
         run: uv run --no-sync python tools/generate_models.py --verify-only
 
       - name: Run tests

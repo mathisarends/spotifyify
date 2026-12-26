@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 class ShowBase(SpotifyModel):
     available_markets: list[str] | None = Field(
         None,
-        deprecated=True,
         description="A list of the countries in which the show can be played, identified by their [ISO 3166-1 alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.\n",
     )
     copyrights: list[Copyright] = Field(
@@ -61,9 +60,7 @@ class ShowBase(SpotifyModel):
     )
     media_type: str = Field(..., description="The media type of the show.\n")
     name: str = Field(..., description="The name of the episode.\n")
-    publisher: str | None = Field(
-        None, deprecated=True, description="The publisher of the show.\n"
-    )
+    publisher: str | None = Field(None, description="The publisher of the show.\n")
     type: ShowObjectType = Field(..., description="The object type.\n")
     uri: str = Field(
         ...,

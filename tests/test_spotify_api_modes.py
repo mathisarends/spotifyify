@@ -54,41 +54,60 @@ async def test_development_routes_and_uri_batches():
 
 
 @pytest.mark.asyncio
-async def test_development_bulk_reads_are_bounded_and_keep_missing_positions():
+@pytest.mark.parametrize("mode", ["development", "personal"])
+async def test_personal_batches_deduplicate_before_dispatch_and_preserve_positions(
+    mode,
+):
     active = maximum = 0
+    sizes = []
 
     async def respond(request):
         nonlocal active, maximum
+        assert request.url.path == "/v1/tracks"
+        assert request.url.params["market"] == "DE"
+        ids = request.url.params["ids"].split(",")
+        sizes.append(len(ids))
         active += 1
         maximum = max(maximum, active)
         await asyncio.sleep(0)
         active -= 1
-        item_id = request.url.path.rsplit("/", 1)[-1]
-        return (
-            httpx2.Response(404, json={})
-            if item_id == "missing"
-            else httpx2.Response(200, json={"type": "track", "id": item_id})
+        return httpx2.Response(
+            200,
+            json={
+                "tracks": [
+                    None
+                    if i == "missing"
+                    else {"type": "track", "id": "relinked" if i == "original" else i}
+                    for i in ids
+                ]
+            },
         )
 
+    ids = (
+        ["original", "missing"] + [str(i) for i in range(201)] + ["missing", "original"]
+    )
     async with (
         SpotifyClient(
-            transport=httpx2.MockTransport(respond), concurrency=2
+            api_mode=mode, transport=httpx2.MockTransport(respond), concurrency=2
         ) as spotify,
         spotify.session(access_token="external"),
     ):
-        results = await spotify.tracks.get_many(["one", "missing", "two", "three"])
+        results = await spotify.tracks.get_many(ids, market="de")
         assert await spotify.tracks.get_many([]) == []
     assert [item.id if item else None for item in results] == [
-        "one",
+        "relinked",
         None,
-        "two",
-        "three",
+        *[str(i) for i in range(201)],
+        None,
+        "relinked",
     ]
+    assert sizes == [100, 100, 3]
     assert maximum == 2
 
 
 @pytest.mark.asyncio
-async def test_extended_mode_batches_at_the_endpoint_limit():
+@pytest.mark.parametrize("mode", ["extended", "business"])
+async def test_extended_mode_batches_at_the_endpoint_limit(mode):
     sizes = []
 
     def respond(request):
@@ -107,7 +126,7 @@ async def test_extended_mode_batches_at_the_endpoint_limit():
     ids = [str(index) for index in range(104)] + ["missing"]
     async with (
         SpotifyClient(
-            api_mode="extended", transport=httpx2.MockTransport(respond)
+            api_mode=mode, transport=httpx2.MockTransport(respond)
         ) as spotify,
         spotify.session(access_token="external"),
     ):

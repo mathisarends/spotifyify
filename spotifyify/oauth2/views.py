@@ -11,6 +11,8 @@ class TokenFormPayload(BaseModel):
 
 
 class SpotifyScope(StrEnum):
+    UGC_IMAGE_UPLOAD = "ugc-image-upload"
+    USER_READ_CURRENTLY_PLAYING = "user-read-currently-playing"
     USER_FOLLOW_READ = "user-follow-read"
     USER_FOLLOW_MODIFY = "user-follow-modify"
     USER_READ_PRIVATE = "user-read-private"

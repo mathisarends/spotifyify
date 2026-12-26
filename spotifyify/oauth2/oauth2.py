@@ -21,7 +21,7 @@ from spotifyify.oauth2.token import TokenInfo
 from spotifyify.oauth2.views import TokenFormPayload
 from spotifyify.validation import is_loopback_host, normalize_scopes
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 _AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
@@ -41,7 +41,7 @@ class SpotifyOAuth:
         transport: httpx2.AsyncBaseTransport | None = None,
     ) -> None:
         self.credentials = credentials
-        self.cache_handler = (
+        self.cache_handler: CacheHandler = (
             cache_handler if cache_handler is not None else MemoryCacheHandler()
         )
         self.timeout = timeout
@@ -105,6 +105,28 @@ class SpotifyOAuth:
             self._save_token(issued)
             assert self._token_info is not None
             return self._token_info
+
+    async def _get_token_locked(
+        self, desired_scope: str | None, *, require_user: bool
+    ) -> str:
+        self._load_token()
+        required_scope = desired_scope if require_user else None
+        token = self._token_info
+        if token and _can_serve(token, required_scope, require_user=require_user):
+            return token.access_token
+
+        refreshed = await self._refresh_token_info(required_scope)
+        if refreshed and refreshed.permits(required_scope):
+            return refreshed.access_token
+
+        if require_user:
+            missing = desired_scope or "a user token"
+            raise SpotifyAuthError(
+                f"User authorization required ({missing}). Use "
+                "SpotifyOAuth.authorization_url() and exchange_code() with the "
+                "required scopes, or supply a user token."
+            )
+        return await self._app_access_token()
 
     async def _refresh_token_info(self, required_scope: str | None) -> TokenInfo | None:
         token = self._token_info
@@ -234,24 +256,36 @@ class SpotifyOAuth:
             raise SpotifyAuthError("OAuth provider is closed")
         desired_scope = self._normalize_scope(scope)
         async with self._token_lock:
+            return await self._get_token_locked(
+                desired_scope, require_user=require_user
+            )
+
+    async def refresh_access_token(
+        self,
+        rejected_token: str,
+        *,
+        require_user: bool,
+        scope: str | list[str] | tuple[str, ...] | None = None,
+    ) -> str | None:
+        if self._closed:
+            raise SpotifyAuthError("OAuth provider is closed")
+        async with self._token_lock:
             self._load_token()
-            required_scope = desired_scope if require_user else None
             token = self._token_info
-            if token and _can_serve(token, required_scope, require_user=require_user):
-                return token.access_token
-
-            refreshed = await self._refresh_token_info(required_scope)
-            if refreshed and refreshed.permits(required_scope):
-                return refreshed.access_token
-
-            if require_user:
-                missing = desired_scope or "a user token"
+            if token and token.access_token == rejected_token:
+                if not token.refresh_token:
+                    return None
+                self._token_info = copy.replace(token, expires_at=0)
+            elif self._app_token and self._app_token.access_token == rejected_token:
+                self._app_token = None
+            elif self._refresh_revoked:
                 raise SpotifyAuthError(
-                    f"User authorization required ({missing}). Use "
-                    "SpotifyOAuth.authorization_url() and exchange_code() with the "
-                    "required scopes, or supply a user token."
+                    "The user grant was revoked. Reauthorize with Spotify.",
+                    code="invalid_grant",
                 )
-            return await self._app_access_token()
+            return await self._get_token_locked(
+                self._normalize_scope(scope), require_user=require_user
+            )
 
     def _refresh_token_for(self, required_scope: str | None) -> str | None:
         if self._token_info:

@@ -1,23 +1,56 @@
 import logging
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Self
 
 import httpx2
 from pydantic import BaseModel, JsonValue, ValidationError
 
 from spotifyify.exceptions import (
     SpotifyAPIError,
+    SpotifyQuotaExceededError,
     SpotifyRateLimitError,
     SpotifyResponseError,
+    retry_time,
 )
-from spotifyify.http.retry import parse_retry_after
+from spotifyify.http.retry import RetryPolicy, parse_retry_after
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 type JsonResponse = dict[str, JsonValue] | list[JsonValue] | None
 
 
+@dataclass(frozen=True, slots=True)
+class RateLimit:
+    quota: bool
+    retry_after: float | None
+    delay_seconds: float
+    retry_allowed: bool
+
+    @property
+    def reason(self) -> str:
+        return "QUOTA_EXCEEDED" if self.quota else "rate_limit"
+
+    @classmethod
+    def from_response(
+        cls, response: httpx2.Response, policy: RetryPolicy, retries: int
+    ) -> Self:
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        quota = _rate_limit_reason(data) == "QUOTA_EXCEEDED"
+        seconds = parse_retry_after(response.headers.get("Retry-After"))
+        if seconds is not None and retry_time(seconds) is not None:
+            return cls(quota, seconds, seconds, not quota)
+        fallback = policy.max_wait_seconds if quota else policy.retry_delay(retries)
+        return cls(quota, seconds, max(1.0, fallback), not quota and seconds is None)
+
+
 def parse_response(
-    response: httpx2.Response, *, allow_non_json: bool = False
+    response: httpx2.Response,
+    *,
+    allow_non_json: bool = False,
+    operation: str | None = None,
 ) -> JsonResponse:
     if response.status_code == 204:
         return None
@@ -37,15 +70,22 @@ def parse_response(
             data = None
             message = response.text
         logger.warning(
-            "Spotify API returned an error response: status_code=%d message=%s",
+            "Spotify API returned an error response: status_code=%d",
             response.status_code,
-            message,
         )
         if response.status_code == 429:
-            raise SpotifyRateLimitError(
+            reason = _rate_limit_reason(data)
+            error_type = (
+                SpotifyQuotaExceededError
+                if reason == "QUOTA_EXCEEDED"
+                else SpotifyRateLimitError
+            )
+            raise error_type(
                 message,
                 data if isinstance(data, dict) else {},
                 retry_after=parse_retry_after(response.headers.get("Retry-After")),
+                reason=reason,
+                operation=operation,
             )
         raise SpotifyAPIError(
             response.status_code,
@@ -64,6 +104,12 @@ def parse_response(
         raise SpotifyResponseError(
             f"Expected JSON response, received HTTP {response.status_code}"
         ) from exc
+
+
+def _rate_limit_reason(data: Any) -> str | None:
+    error = data.get("error", data) if isinstance(data, dict) else None
+    reason = error.get("reason") if isinstance(error, dict) else None
+    return reason if isinstance(reason, str) else None
 
 
 def validate_response_model(

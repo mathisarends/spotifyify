@@ -8,6 +8,7 @@ from spotifyify.models.base import SpotifyModel
 
 if TYPE_CHECKING:
     from spotifyify.models.primitives import (
+        ChapterObjectType,
         EpisodeObjectType,
         ExternalUrl,
         Image,
@@ -141,6 +142,10 @@ class Episode(EpisodeBase):
 
 class SimplifiedEpisode(EpisodeBase):
     pass
+
+
+class ShowEpisode(SimplifiedEpisode):
+    type: EpisodeObjectType | ChapterObjectType
 
 
 class SavedEpisode(SpotifyModel):

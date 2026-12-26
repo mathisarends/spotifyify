@@ -1,11 +1,12 @@
 import math
 from collections.abc import Iterable
+from types import TracebackType
 from typing import Any, Self
 
 import httpx2
 from pydantic import BaseModel
 
-from spotifyify.auth import AccessTokenProvider
+from spotifyify.auth import AccessTokenProvider, RequestAuth
 from spotifyify.config import ApiMode
 from spotifyify.exceptions import SpotifyClientClosedError
 from spotifyify.http import (
@@ -14,6 +15,7 @@ from spotifyify.http import (
     HttpTransport,
     JsonPayload,
     QueryParams,
+    RateLimiter,
     RequestContext,
     RetryPolicy,
     default_context,
@@ -40,13 +42,17 @@ class SpotifyAPIClient:
         context: RequestContext | None = None,
         transport: httpx2.AsyncBaseTransport | None = None,
         retry_policy: RetryPolicy | None = None,
-        api_mode: ApiMode | str = ApiMode.DEVELOPMENT,
+        api_mode: ApiMode | str = ApiMode.PERSONAL,
         concurrency: int = 8,
+        rate_limiter: RateLimiter | None = None,
     ) -> None:
         self._token_provider = token_provider
-        self.api_mode = ApiMode(api_mode)
+        self.api_mode: ApiMode = ApiMode(api_mode)
         integer("concurrency", concurrency, minimum=1)
-        self.concurrency = concurrency
+        self.rate_limiter: RateLimiter = (
+            rate_limiter if rate_limiter is not None else RateLimiter(concurrency)
+        )
+        self.concurrency: int = self.rate_limiter.concurrency
         self._scopes = normalize_scopes(scopes)
         self._context = context if context is not None else default_context
         self._closed = False
@@ -60,12 +66,18 @@ class SpotifyAPIClient:
             ),
             context=self._context,
             transport=transport,
+            rate_limiter=self.rate_limiter,
         )
 
     async def __aenter__(self) -> Self:
         return self
 
-    async def __aexit__(self, exc_type, exc, tb) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         await self.close()
 
     async def open(self) -> None:
@@ -93,29 +105,33 @@ class SpotifyAPIClient:
         retry_safe: bool | None = None,
     ) -> Any:
         self._require_open()
-        token = self._context.token()
-        if token is None:
-            token = await self._token_provider.get_access_token(
-                require_user=require_user,
-                scope=self._scopes,
-            )
-        request_headers = {"Authorization": f"Bearer {token}"}
-        if headers:
+        request_headers: dict[str, str] = {}
+        if headers is not None:
             request_headers.update(headers)
+        auth = None
+        if not any(key.lower() == "authorization" for key in request_headers):
+            token = self._context.token()
+            if token is None:
+                auth = RequestAuth(
+                    self._token_provider, require_user, tuple(self._scopes)
+                )
+            else:
+                request_headers["Authorization"] = f"Bearer {token}"
 
-        response = await self._transport.request(
-            HttpRequest(
-                method=method,
-                path=path,
-                headers=request_headers,
-                params=dump_params(params),
-                json=None if content is not None else dump_payload(payload),
-                content=content,
-                retry_safe=retry_safe,
-            )
+        request = HttpRequest(
+            method=method,
+            path=path,
+            headers=request_headers,
+            auth=auth,
+            params=dump_params(params),
+            json=None if content is not None else dump_payload(payload),
+            content=content,
+            retry_safe=retry_safe,
         )
+        response = await self._transport.request(request)
         parsed = parse_response(
             response,
+            operation=request.operation,
             allow_non_json=path.startswith("/me/player") and method != HttpMethod.GET,
         )
         return validate_response_model(parsed, response_model)

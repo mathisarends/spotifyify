@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     )
     from spotifyify.models.episodes import (
         SavedEpisode as SavedEpisode,
+        ShowEpisode as ShowEpisode,
         SimplifiedEpisode as SimplifiedEpisode,
     )
     from spotifyify.models.playlists import (
@@ -164,6 +165,10 @@ class PagingSavedShow(Paging["SavedShow"]):
 
 class PagingSimplifiedEpisode(Paging["SimplifiedEpisode | None"]):
     pass
+
+
+class PagingShowEpisodes(PagingSimplifiedEpisode):
+    items: list[ShowEpisode | None]
 
 
 class PagingSimplifiedChapter(Paging["SimplifiedChapter"]):

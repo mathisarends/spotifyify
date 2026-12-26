@@ -39,7 +39,6 @@ class SimplifiedTrack(SpotifyModel):
     )
     available_markets: list[str] | None = Field(
         None,
-        deprecated=True,
         description="A list of the countries in which the track can be played, identified by their [ISO 3166-1 alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.\n",
     )
     disc_number: int | None = Field(
@@ -108,7 +107,6 @@ class Track(SpotifyModel):
     )
     available_markets: list[str] | None = Field(
         None,
-        deprecated=True,
         description="A list of the countries in which the track can be played, identified by their [ISO 3166-1 alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.\n",
     )
     disc_number: int | None = Field(

@@ -12,7 +12,7 @@ uv run python examples/playlists/manage_playlist.py
 
 Before examples that access playback, private playlists or the user's library,
 supply a user access/refresh token or follow the
-[Python authorization example](../README.md#user-authorization). Request the scopes
+[Python authorization example](../docs/authorization.md). Request the scopes
 needed by the example, such as `user-read-playback-state`,
 `user-modify-playback-state`, `user-library-read`, `playlist-read-private`,
 `playlist-modify-private`, `user-top-read`, `user-read-recently-played` or

@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator, Generator, Iterable
 from contextlib import asynccontextmanager, contextmanager
 from functools import cached_property
+from types import TracebackType
 from typing import Self
 
 import httpx2
@@ -10,14 +11,24 @@ from spotifyify.cache_handler import CacheFileHandler, CacheHandler
 from spotifyify.client import SpotifyAPIClient
 from spotifyify.config import ApiMode
 from spotifyify.credentials import SpotifyCredentials
-from spotifyify.http import OnRetryHook, RequestContext, RetryPolicy
+from spotifyify.http import (
+    OnEventHook,
+    OnRetryHook,
+    RateLimiter,
+    RequestContext,
+    RetryPolicy,
+)
 from spotifyify.namespaces import (
     Albums,
     Artists,
+    Audiobooks,
+    Browse,
+    Chapters,
     Episodes,
     Library,
     Player,
     Playlists,
+    Search,
     Shows,
     Tracks,
     Users,
@@ -42,8 +53,9 @@ class SpotifyClient:
         transport: httpx2.AsyncBaseTransport | None = None,
         cache_profile: str = "default",
         retry_policy: RetryPolicy | None = None,
-        api_mode: ApiMode | str = ApiMode.DEVELOPMENT,
+        api_mode: ApiMode | str = ApiMode.PERSONAL,
         concurrency: int = 8,
+        rate_limiter: RateLimiter | None = None,
     ) -> None:
         self._scopes = normalize_scopes(scopes)
         self._oauth: SpotifyOAuth | None = None
@@ -68,6 +80,7 @@ class SpotifyClient:
             retry_policy=retry_policy,
             api_mode=api_mode,
             concurrency=concurrency,
+            rate_limiter=rate_limiter,
         )
 
     async def aclose(self) -> None:
@@ -83,7 +96,12 @@ class SpotifyClient:
         await self._http.open()
         return self
 
-    async def __aexit__(self, exc_type, exc, tb) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
         await self.aclose()
 
     @cached_property
@@ -104,6 +122,7 @@ class SpotifyClient:
         *,
         access_token: str | None = None,
         on_retry: OnRetryHook | None = None,
+        on_event: OnEventHook | None = None,
     ) -> AsyncGenerator[None]:
         if access_token is not None and not access_token.strip():
             raise ValueError("access_token must not be empty")
@@ -113,9 +132,12 @@ class SpotifyClient:
             else None
         )
         retry = self._context.on_retry.set(on_retry) if on_retry is not None else None
+        event = self._context.on_event.set(on_event) if on_event is not None else None
         try:
             yield
         finally:
+            if event is not None:
+                self._context.on_event.reset(event)
             if retry is not None:
                 self._context.on_retry.reset(retry)
             if access is not None:
@@ -133,6 +155,10 @@ class SpotifyClient:
         return self._http
 
     @cached_property
+    def search(self) -> Search:
+        return Search(self._http)
+
+    @cached_property
     def tracks(self) -> Tracks:
         return Tracks(self._http)
 
@@ -143,6 +169,18 @@ class SpotifyClient:
     @cached_property
     def albums(self) -> Albums:
         return Albums(self._http)
+
+    @cached_property
+    def audiobooks(self) -> Audiobooks:
+        return Audiobooks(self._http)
+
+    @cached_property
+    def chapters(self) -> Chapters:
+        return Chapters(self._http)
+
+    @cached_property
+    def browse(self) -> Browse:
+        return Browse(self._http)
 
     @cached_property
     def playlists(self) -> Playlists:

@@ -36,9 +36,8 @@ class Narrator(SpotifyModel):
 
 class AudiobookBase(SpotifyModel):
     authors: list[Author] = Field(..., description="The author(s) for the audiobook.\n")
-    available_markets: list[str] = Field(
-        ...,
-        deprecated=True,
+    available_markets: list[str] | None = Field(
+        None,
         description="A list of the countries in which the audiobook can be played, identified by their [ISO 3166-1 alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.\n",
     )
     copyrights: list[Copyright] = Field(
@@ -83,9 +82,7 @@ class AudiobookBase(SpotifyModel):
     narrators: list[Narrator] = Field(
         ..., description="The narrator(s) for the audiobook.\n"
     )
-    publisher: str = Field(
-        ..., deprecated=True, description="The publisher of the audiobook.\n"
-    )
+    publisher: str | None = Field(None, description="The publisher of the audiobook.\n")
     type: AudiobookObjectType = Field(..., description="The object type.\n")
     uri: str = Field(
         ...,
@@ -97,7 +94,7 @@ class AudiobookBase(SpotifyModel):
 
 
 class SimplifiedAudiobook(AudiobookBase):
-    pass
+    total_chapters: int | None
 
 
 class ChapterBase(SpotifyModel):
@@ -111,7 +108,6 @@ class ChapterBase(SpotifyModel):
     )
     available_markets: list[str] | None = Field(
         None,
-        deprecated=True,
         description="A list of the countries in which the chapter can be played, identified by their [ISO 3166-1 alpha-2](http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code.\n",
     )
     chapter_number: int = Field(

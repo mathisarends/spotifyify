@@ -60,7 +60,8 @@ class TestAlbums(unittest.IsolatedAsyncioTestCase):
 
     async def test_new_releases(self):
         self.http.get.return_value = {"albums": paging()}
-        result = await self.albums.new_releases(country="SE")
+        with self.assertWarnsRegex(DeprecationWarning, "country"):
+            result = await self.albums.new_releases(country="SE")
         self.assertIsInstance(result, PagingSimplifiedAlbum)
         call_kwargs = self.http.get.call_args
-        self.assertEqual(call_kwargs.kwargs["params"]["country"], "SE")
+        self.assertEqual(call_kwargs.kwargs["params"], {"limit": 20, "offset": 0})

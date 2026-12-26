@@ -1,3 +1,4 @@
+import warnings
 from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
@@ -22,8 +23,6 @@ class Albums(Resource):
     async def search(
         self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> PagingSimplifiedAlbum:
-        validate_page(limit, offset)
-        market = validate_market(market)
         return await self._search(
             "album",
             query,
@@ -81,10 +80,14 @@ class Albums(Resource):
     ) -> PagingSimplifiedAlbum:
         validate_page(limit, offset)
         country = validate_market(country)
-        self._require_extended("New releases")
+        self._require_business("New releases")
         params: dict[str, Any] = {"limit": limit, "offset": offset}
         if country:
-            params["country"] = country
+            warnings.warn(
+                "Spotify no longer lists country for new releases. The SDK ignores it.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
         data = await self._http.get(
             "/browse/new-releases", params=params, require_user=False
         )
@@ -92,10 +95,10 @@ class Albums(Resource):
         return validate_model(PagingSimplifiedAlbum, albums)
 
     async def iter_search(
-        self, query: str, *, limit: int = 10, offset: int = 0, **kwargs: Any
+        self, query: str, *, limit: int = 10, offset: int = 0, market: str | None = None
     ) -> AsyncIterator[SimplifiedAlbum]:
-        async for item in iter_offset_items(
-            self.search, limit=limit, offset=offset, query=query, **kwargs
+        async for item in self._search_pages(
+            self.search, query, limit=limit, offset=offset, market=market
         ):
             yield item
 

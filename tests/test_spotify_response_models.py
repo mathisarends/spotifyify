@@ -23,7 +23,7 @@ def test_removed_fields_unknown_fields_and_explicit_nulls():
     album_payload = {
         key: value
         for key, value in album().items()
-        if key not in {"label", "popularity"}
+        if key not in {"label", "popularity", "genres"}
     }
     show_payload = {
         key: value
@@ -86,12 +86,15 @@ async def test_field_projection_does_not_require_omitted_metadata_or_discriminat
     assert page.items[0].item["uri"] == "spotify:track:t"
 
 
-def test_pinned_schema_checksum():
+@pytest.mark.parametrize("tier", ["personal", "business"])
+def test_pinned_schema_checksum(tier):
     root = Path(__file__).resolve().parents[1] / "schemas"
     metadata = json.loads((root / "source.json").read_text())
+    source = metadata["sources"][tier]
+    assert source["url"].endswith(f"open-api-schema-{tier}.yaml")
     assert (
         hashlib.sha256(
-            gzip.decompress((root / "spotify.openapi.yaml.gz").read_bytes())
+            gzip.decompress((root / source["file"]).read_bytes())
         ).hexdigest()
-        == metadata["sha256"]
+        == source["sha256"]
     )

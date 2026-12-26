@@ -13,7 +13,7 @@ class SpotifyAPIError(SpotifyError):
     ) -> None:
         self.status_code = status_code
         self.message = message
-        self.details = dict(details)
+        self.details: dict[str, Any] = dict(details)
         super().__init__(f"{status_code}: {message}")
 
 
@@ -24,14 +24,29 @@ class SpotifyRateLimitError(SpotifyAPIError):
         details: Mapping[str, Any] = {},
         *,
         retry_after: float | None = None,
+        operation: str | None = None,
+        reason: str | None = None,
+        local: bool = False,
     ) -> None:
         self.retry_after = retry_after
-        self.retry_at = (
-            datetime.now(UTC) + timedelta(seconds=retry_after)
-            if retry_after is not None
-            else None
-        )
+        self.retry_at: datetime | None = retry_time(retry_after)
+        self.operation = operation
+        self.reason = reason
+        self.local = local
         super().__init__(429, message, details)
+
+
+class SpotifyQuotaExceededError(SpotifyRateLimitError):
+    pass
+
+
+def retry_time(seconds: float | None) -> datetime | None:
+    if seconds is None:
+        return None
+    try:
+        return datetime.now(UTC) + timedelta(seconds=seconds)
+    except (ValueError, OverflowError):
+        return None
 
 
 class SpotifyAuthError(SpotifyError):
@@ -41,6 +56,14 @@ class SpotifyAuthError(SpotifyError):
 
 
 class SpotifyTransportError(SpotifyError):
+    pass
+
+
+class SpotifyTimeoutError(SpotifyTransportError):
+    pass
+
+
+class SpotifyQuotaStoreError(SpotifyError):
     pass
 
 
@@ -70,8 +93,8 @@ class SpotifyBatchError(SpotifyError):
         self.total_items = total_items
         self.snapshot_id = snapshot_id
         super().__init__(
-            f"{operation} stopped after {completed_items}/{total_items} input items; "
-            "the playlist may already be partially updated"
+            f"{operation} stopped after {completed_items}/{total_items} input items. "
+            "Changes may already be partially applied"
         )
 
 
