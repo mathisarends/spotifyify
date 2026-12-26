@@ -2,7 +2,7 @@ import logging
 from typing import Any
 
 import httpx2
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, JsonValue, ValidationError
 
 from spotifyify.exceptions import (
     SpotifyAPIError,
@@ -13,7 +13,7 @@ from spotifyify.http.retry import parse_retry_after
 
 logger = logging.getLogger(__name__)
 
-type JsonResponse = dict[str, Any] | list[Any] | None
+type JsonResponse = dict[str, JsonValue] | list[JsonValue] | None
 
 
 def parse_response(
@@ -98,7 +98,7 @@ def list_response(data: Any, key: str | None = None) -> list[Any]:
     return data
 
 
-def object_response(data: Any) -> dict[str, Any]:
+def object_response(data: Any) -> dict[str, JsonValue]:
     if not isinstance(data, dict):
         raise SpotifyResponseError("Expected an object response")
     return data

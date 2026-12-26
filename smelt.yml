@@ -105,12 +105,6 @@ docs:
     docs/*.md: 800
 
 ignore:
-  - rule: typing/untyped-dict-return
-    paths: [spotifyify/http/response.py, spotifyify/http/serialization.py]
-    reason: The HTTP layer owns the JSON wire format and passes bodies on before a response model validates them.
-  - rule: typing/untyped-dict-field
-    paths: [spotifyify/http/transport.py]
-    reason: HttpRequest carries the serialized JSON body and query parameters that the transport sends unchanged.
   - rule: typing/untyped-dict-field
     paths: [spotifyify/models/playlists.py, spotifyify/models/tracks.py]
     reason: >-

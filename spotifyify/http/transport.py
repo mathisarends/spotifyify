@@ -4,7 +4,6 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import httpx2
 
@@ -16,7 +15,7 @@ from spotifyify.http.retry import (
     RetryEvent,
     RetryPolicy,
 )
-from spotifyify.http.serialization import SerializedJsonPayload
+from spotifyify.http.serialization import QueryValue, SerializedJsonPayload
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +25,7 @@ class HttpRequest:
     method: HttpMethod
     path: str
     headers: Mapping[str, str]
-    params: Mapping[str, Any] | None = None
+    params: Mapping[str, QueryValue] | None = None
     json: SerializedJsonPayload = None
     content: str | bytes | None = None
     retry_safe: bool | None = None
