@@ -367,8 +367,8 @@ uv run --no-sync pytest -q
 uv build
 ```
 
-`prek` runs Pyright and [Smelt](https://github.com/mathisarends/smelt) from
-`uv.lock`. `uv run smelt verify` checks Ruff, formatting and architecture.
+`prek` runs Ruff, Pyright and [Smelt](https://github.com/mathisarends/smelt)
+from `uv.lock`. `uv run smelt check` checks architecture and conventions.
 Use `uv run smelt check --changed` for your edits.
 [AGENTS.md](AGENTS.md) summarizes the repository conventions.
 

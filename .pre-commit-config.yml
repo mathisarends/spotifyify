@@ -30,7 +30,7 @@ repos:
         entry: uv run --frozen --no-sync ruff check --fix --force-exclude
         language: system
         require_serial: true
-        types_or: [python, pyi]
+        files: (\.pyi?|(^|/)pyproject\.toml)$
       - id: ruff-format
         name: Ruff format
         entry: uv run --frozen --no-sync ruff format --force-exclude
@@ -43,9 +43,16 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      - id: smelt-verify
-        name: smelt verify
-        entry: uv run --frozen --no-sync smelt verify
+      - id: smelt-policy
+        name: Smelt policy
+        entry: uv run --frozen --no-sync smelt policy check --active
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+      - id: smelt-check
+        name: Smelt check
+        entry: uv run --frozen --no-sync smelt check
         language: system
         pass_filenames: false
         always_run: true

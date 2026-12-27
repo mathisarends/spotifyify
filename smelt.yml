@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.37.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.38.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
 
@@ -123,20 +123,9 @@ ignore:
   - rule: modeling/implicit-duration-unit
     paths: [spotifyify/models/audio.py]
     reason: The duration fields of the audio analysis keep Spotify's wire names.
-  - rule: pydantic/forbidden-settings-default
-    paths: [spotifyify/credentials.py]
-    reason: >-
-      Every credential is optional on purpose: each authorization flow needs a
-      different subset, and SpotifyOAuth names the missing one when a flow needs it.
   - rule: modeling/prefer-error-name
     paths: [spotifyify/exceptions.py]
     reason: spotifyify.exceptions is a published import path.
-  - rule: api/reexport-only-module
-    paths: [spotifyify/schemas.py]
-    reason: Compatibility import paths kept since 0.9; see docs/migration-0.9.md.
-  - rule: api/misplaced-dunder-all
-    paths: [spotifyify/schemas.py]
-    reason: Type checkers accept the re-exported 0.9 names of a typed package only through __all__.
 
 rules:
   docs/excess-paragraph-words: {max: 60}

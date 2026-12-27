@@ -28,7 +28,6 @@ from spotifyify.validation import integer, normalize_scopes
 
 
 class SpotifyAPIClient:
-    # smelt: ignore-next[complexity/excess-constructor-parameters] -- 0.9 public API
     def __init__(
         self,
         token_provider: AccessTokenProvider,
