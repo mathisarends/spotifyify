@@ -25,7 +25,8 @@ dev = [
     "pytest-cov>=6.2.1,<7",
     "prek>=0.6.1,<0.7",
     "pyright>=1.1.414",
-    "smelt-cli[policy]==0.37.0",
+    "ruff>=0.17.8,<0.18",
+    "smelt-cli==0.38.0",
 ]
 examples = [
     "mcp>=2,<3",

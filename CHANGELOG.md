@@ -84,9 +84,9 @@
   `spotifyify.models.common` is now `spotifyify.models.primitives`. Unused
   batching helpers were removed. Public imports from `spotifyify`,
   `spotifyify.models` and `spotifyify.schemas` are unchanged.
-- [Smelt](https://github.com/mathisarends/smelt) 0.37.0 enforces the layers,
-  package APIs and conventions in `smelt.yml`. `smelt.yml` and the Ruff settings
-  extend the shared Smelt Policy in `.smelt/`. prek runs Pyright and `smelt verify`
+- [Smelt](https://github.com/mathisarends/smelt) 0.38.0 enforces the layers,
+  package APIs and conventions in `smelt.yml`, which extends the shared Smelt
+  Policy in `.smelt/base.yml`. prek runs Ruff, Pyright and Smelt as separate hooks
   from `uv.lock` in the commit hook and in CI.
   Smelt also keeps word budgets for `README.md` and `docs/`. It also reports
   duplicate enums and `Annotated` types, mutually exclusive flags, mutable fields

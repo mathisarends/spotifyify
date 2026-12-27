@@ -28,8 +28,9 @@ uv run prek run --all-files
 uv run pytest
 ```
 
-`prek` runs Pyright and `smelt verify`, which covers Ruff and Smelt. Never edit the
-managed copies in `.smelt/`; deviations belong in `smelt.yml` and `pyproject.toml`.
+`prek` runs Ruff, Pyright and Smelt. Never edit the managed `.smelt/base.yml`;
+deviations belong in `smelt.yml`. Ruff settings live in `.smelt/ruff.toml` and
+`pyproject.toml`.
 Give every `noqa` and `type: ignore` a reason. Use
 `# smelt: ignore[family/rule-name] -- reason` for an inline Smelt exception. Do not
 relax `smelt.yml` or record debt to pass a check.
