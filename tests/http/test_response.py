@@ -112,22 +112,23 @@ class TestParseResponse(unittest.TestCase):
         self.assertIsNone(ctx.exception.retry_at)
 
 
-class TestValidateResponseModel(unittest.TestCase):
-    class ResponseModel(BaseModel):
-        name: str
+class _NamedResponse(BaseModel):
+    name: str
 
+
+class TestValidateResponseModel(unittest.TestCase):
     def test_none_model_returns_parsed_response(self):
         parsed = {"name": "test"}
         self.assertIs(validate_response_model(parsed, None), parsed)
 
     def test_none_response_returns_none(self):
         with self.assertRaises(SpotifyResponseError):
-            validate_response_model(None, self.ResponseModel)
+            validate_response_model(None, _NamedResponse)
 
     def test_dict_is_validated(self):
-        result = validate_response_model({"name": "test"}, self.ResponseModel)
-        self.assertEqual(result, self.ResponseModel(name="test"))
+        result = validate_response_model({"name": "test"}, _NamedResponse)
+        self.assertEqual(result, _NamedResponse(name="test"))
 
     def test_list_raises_api_error_for_object_model(self):
         with self.assertRaises(SpotifyResponseError):
-            validate_response_model([], self.ResponseModel)
+            validate_response_model([], _NamedResponse)

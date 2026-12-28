@@ -20,6 +20,11 @@ class RecordingHandler:
         return self._response
 
 
+class _PlaylistPayload(BaseModel):
+    name: str
+    description: str | None = None
+
+
 class TestSpotifyClient(unittest.IsolatedAsyncioTestCase):
     def _make_client(
         self, response: httpx2.Response | None = None
@@ -94,13 +99,9 @@ class TestSpotifyClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent.content, b"")
 
     async def test_post_sends_serialized_payload(self):
-        class Payload(BaseModel):
-            name: str
-            description: str | None = None
-
         client, _, handler = self._make_client(httpx2.Response(204))
 
-        await client.post("/playlists", payload=Payload(name="test"))
+        await client.post("/playlists", payload=_PlaylistPayload(name="test"))
 
         sent = handler.requests[0]
         self.assertEqual(sent.method, "POST")

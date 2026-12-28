@@ -17,6 +17,11 @@ class TestDumpParams(unittest.TestCase):
         self.assertEqual(dump_params(params), {"limit": 5})
 
 
+class _DescribedPayload(BaseModel):
+    name: str
+    description: str | None = None
+
+
 class TestDumpPayload(unittest.TestCase):
     def test_none_returns_none(self):
         self.assertIsNone(dump_payload(None))
@@ -33,8 +38,4 @@ class TestDumpPayload(unittest.TestCase):
         self.assertIs(dump_payload("hello"), "hello")
 
     def test_pydantic_model_is_dumped_without_none(self):
-        class Payload(BaseModel):
-            name: str
-            description: str | None = None
-
-        self.assertEqual(dump_payload(Payload(name="test")), {"name": "test"})
+        self.assertEqual(dump_payload(_DescribedPayload(name="test")), {"name": "test"})
