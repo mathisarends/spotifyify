@@ -56,42 +56,12 @@ def parse_response(
         return None
 
     if not 200 <= response.status_code < 300:
-        try:
-            data = response.json()
-            error = data.get("error", data) if isinstance(data, dict) else data
-            message = (
-                error.get("message", response.text)
-                if isinstance(error, dict)
-                else str(error)
-            )
-            if isinstance(data, dict) and isinstance(error, str):
-                message = data.get("error_description", message)
-        except ValueError:
-            data = None
-            message = response.text
+        api_error = _decode_api_error(response, operation)
         logger.warning(
             "Spotify API returned an error response: status_code=%d",
             response.status_code,
         )
-        if response.status_code == 429:
-            reason = _rate_limit_reason(data)
-            error_type = (
-                SpotifyQuotaExceededError
-                if reason == "QUOTA_EXCEEDED"
-                else SpotifyRateLimitError
-            )
-            raise error_type(
-                message,
-                data if isinstance(data, dict) else {},
-                retry_after=parse_retry_after(response.headers.get("Retry-After")),
-                reason=reason,
-                operation=operation,
-            )
-        raise SpotifyAPIError(
-            response.status_code,
-            message,
-            data if isinstance(data, dict) else {},
-        )
+        raise api_error
 
     if not response.content:
         return None
@@ -104,6 +74,44 @@ def parse_response(
         raise SpotifyResponseError(
             f"Expected JSON response, received HTTP {response.status_code}"
         ) from exc
+
+
+def _decode_api_error(
+    response: httpx2.Response, operation: str | None
+) -> SpotifyAPIError:
+    try:
+        data = response.json()
+        error = data.get("error", data) if isinstance(data, dict) else data
+        message = (
+            error.get("message", response.text)
+            if isinstance(error, dict)
+            else str(error)
+        )
+        if isinstance(data, dict) and isinstance(error, str):
+            message = data.get("error_description", message)
+    except ValueError:
+        data = None
+        message = response.text
+
+    if response.status_code == 429:
+        reason = _rate_limit_reason(data)
+        error_type = (
+            SpotifyQuotaExceededError
+            if reason == "QUOTA_EXCEEDED"
+            else SpotifyRateLimitError
+        )
+        return error_type(
+            message,
+            data if isinstance(data, dict) else {},
+            retry_after=parse_retry_after(response.headers.get("Retry-After")),
+            reason=reason,
+            operation=operation,
+        )
+    return SpotifyAPIError(
+        response.status_code,
+        message,
+        data if isinstance(data, dict) else {},
+    )
 
 
 def _rate_limit_reason(data: Any) -> str | None:
