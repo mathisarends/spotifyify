@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.40.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.41.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
 
@@ -13,10 +13,6 @@ project:
     tools/**: Maintainer scripts that verify the pinned schema; they are not shipped.
 
 architecture:
-  importers:
-    httpx2:
-      only: [spotifyify.http.transport, spotifyify.http.response, spotifyify.http.retry, spotifyify.client, spotifyify.oauth2.oauth2, spotifyify.spotify]
-      reason: HTTP is confined to the transport, the API client, the OAuth token client and the public constructor that accepts a transport.
   packages:
     library:
       match: spotifyify
@@ -48,45 +44,41 @@ architecture:
       min_imports_to_bundle: 2
       min_importers_to_export: 2
       test_access: mirrored
+  layer_root: spotifyify
   layers:
-    errors:
-      modules: [spotifyify.exceptions]
-    foundation:
-      modules: [spotifyify.auth, spotifyify.batching, spotifyify.config, spotifyify.validation]
-      may_depend_on: [errors]
-    models:
-      modules: [spotifyify.models]
-      third_party: {allow: [pydantic]}
-    settings:
-      modules: [spotifyify.cache_handler, spotifyify.credentials]
-      may_depend_on: [errors]
-      third_party: {allow: [pydantic, pydantic_settings]}
-    http:
-      modules: [spotifyify.http]
-      may_depend_on: [errors, foundation]
-      third_party: {allow: [httpx2, pydantic]}
-    api_client:
-      modules: [spotifyify.client]
-      may_depend_on: [errors, foundation, http]
-      third_party: {allow: [httpx2, pydantic]}
-    oauth2:
-      modules: [spotifyify.oauth2]
-      may_depend_on: [errors, foundation, settings, http]
-      third_party: {allow: [httpx2, pydantic]}
-    resources:
-      modules: [spotifyify.namespaces, spotifyify.pagination]
-      may_depend_on: [errors, foundation, models, http, api_client]
-      third_party: {allow: [pydantic]}
-    client:
-      modules: [spotifyify.spotify]
-      may_depend_on: [errors, foundation, settings, http, api_client, oauth2, resources]
-      third_party: {allow: [httpx2]}
-    compat:
-      modules: [spotifyify.schemas, spotifyify.spotifyify]
-      may_depend_on: [models, client]
-    api:
-      modules: [spotifyify]
-      may_depend_on: [errors, foundation, models, settings, http, api_client, oauth2, client, compat]
+    errors: []
+    foundation: [errors]
+    models: []
+    settings: [errors]
+    http: [errors, foundation]
+    api_client: [errors, foundation, http]
+    oauth2: [errors, foundation, settings, http]
+    resources: [errors, foundation, models, http, api_client]
+    client: [errors, foundation, settings, http, api_client, oauth2, resources]
+    compat: [models, client]
+    api: [errors, foundation, models, settings, http, api_client, oauth2, client, compat]
+  layer_modules:
+    errors: [spotifyify.exceptions]
+    foundation: [spotifyify.auth, spotifyify.batching, spotifyify.config, spotifyify.validation]
+    settings: [spotifyify.cache_handler, spotifyify.credentials]
+    api_client: [spotifyify.client]
+    resources: [spotifyify.namespaces, spotifyify.pagination]
+    client: [spotifyify.spotify]
+    compat: [spotifyify.schemas, spotifyify.spotifyify]
+    api: [spotifyify]
+  third_party:
+    models: [pydantic]
+    settings: [pydantic, pydantic_settings]
+    http: [pydantic]
+    api_client: [httpx2, pydantic]
+    oauth2: [pydantic]
+    resources: [pydantic]
+    client: [httpx2]
+    # HTTP is confined to the transport, the API client, the OAuth token client and the public constructor that accepts a transport.
+    spotifyify.http.transport: [httpx2]
+    spotifyify.http.response: [httpx2]
+    spotifyify.http.retry: [httpx2]
+    spotifyify.oauth2.oauth2: [httpx2]
 
 tests:
   layout: mirror
