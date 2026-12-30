@@ -7,7 +7,7 @@ and fix the findings.
   namespaces build requests, `spotifyify/client.py` sends them through
   `spotifyify/http`, and `spotifyify/spotify.py` wires the public `SpotifyClient`.
   The layers in `smelt.yml` enforce this direction.
-- Only the HTTP modules listed under `importers` in `smelt.yml` import httpx2.
+- Only the HTTP modules that `third_party` in `smelt.yml` lists import httpx2.
   Tests replace the network with `httpx2.MockTransport` through `transport=`.
 - Response models in `spotifyify/models` follow Spotify's OpenAPI schema and
   keep its wire names; see `docs/models.md`.
