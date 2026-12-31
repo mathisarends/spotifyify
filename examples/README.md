@@ -19,7 +19,7 @@ needed by the example, such as `user-read-playback-state`,
 `user-follow-read`.
 
 The examples never prompt during API calls. Use an explicit loopback redirect URI
-and see the API-mode notes in the root README. Catalog requests for shows and
+and see the [API modes](../docs/api.md#personal-and-business). Catalog requests for shows and
 episodes need a market when no user country is available.
 
 | Area | Examples |

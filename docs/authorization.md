@@ -52,6 +52,30 @@ inherited user-profile ACLs on Windows. They contain unencrypted credentials.
 Existing project-local caches can be selected explicitly with
 `CacheFileHandler(".cache")`; the client does not import them automatically.
 
+## Environment variables
+
+`SpotifyCredentials` reads these from the environment or a `.env` file.
+
+| Variable | Purpose |
+| --- | --- |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | App authorization and token refresh |
+| `SPOTIFY_REDIRECT_URI` | User authorization |
+| `SPOTIFY_REFRESH_TOKEN` | Optional user grant, renewed automatically |
+| `SPOTIFY_ACCESS_TOKEN` | Optional existing access token |
+| `SPOTIFY_TOKEN_EXPIRES_AT` | Optional Unix timestamp when the token expires |
+| `SPOTIFY_TOKEN_SCOPES` | Optional known scopes, separated by spaces |
+
+Without a user token or cached grant, the client uses the
+[Client Credentials flow](https://developer.spotify.com/documentation/web-api/tutorials/client-credentials-flow),
+which reaches public data only.
+
+## Scopes
+
+Declare scopes with `SpotifyScope` or their wire names, and request them before
+login. Cover uploads need `ugc-image-upload` and a playlist modification scope.
+Library scopes depend on the URI types. Grant follow and playlist access when you
+work with those resources.
+
 ## Bring your own user token
 
 Multi-user backends can pass an already minted end-user access token for one request scope. While the context is active, spotifyify sends that token directly and skips its configured OAuth provider, app credentials, cache, refresh, and scope checks. Expired or insufficient tokens surface as Spotify API errors.

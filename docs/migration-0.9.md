@@ -1,6 +1,6 @@
 # Migrating from 0.8 to 0.9
 
-This guide covers 0.9.0. See the [current API design](../README.md#api-design)
+This guide covers 0.9.0. See the [API guide](api.md)
 for Personal and Business, restored batch reads and the current retry policy.
 
 ## Upgrade checklist
