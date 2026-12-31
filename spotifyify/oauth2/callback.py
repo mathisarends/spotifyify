@@ -28,7 +28,7 @@ async def capture_local_code(
     *,
     state: str,
     on_ready: Callable[[], None],
-    # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, in seconds
+    # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 keyword, in seconds
     timeout: float = 180.0,  # noqa: ASYNC109 -- 0.9 public keyword
 ) -> str:
     parsed = urlparse(redirect_uri)

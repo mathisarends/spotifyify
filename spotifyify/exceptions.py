@@ -98,5 +98,5 @@ class SpotifyBatchError(SpotifyError):
         )
 
 
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+# smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
 SpotifyifyError = SpotifyError

@@ -223,6 +223,7 @@ class Playlist(SpotifyModel):
 
 class PlaylistItemProjection(SpotifyModel):
     _legacy_aliases: ClassVar[dict[str, str]] = {"track": "item"}
+    # smelt: ignore[typing/untyped-dict-field] -- the caller selects the fields, and JsonValue would reject nested lookups
     item: dict[str, Any] | None = None
     added_at: AwareDatetime | None = None
 
@@ -241,6 +242,7 @@ class PlaylistDetailsProjection(SpotifyModel):
     _legacy_aliases: ClassVar[dict[str, str]] = {"tracks": "items"}
     id: str | None = None
     name: str | None = None
+    # smelt: ignore[typing/untyped-dict-field] -- the caller selects the fields, and JsonValue would reject nested lookups
     owner: dict[str, Any] | None = None
     items: PlaylistProjection | None = None
     snapshot_id: str | None = None
