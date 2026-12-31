@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.41.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
 
@@ -7,8 +7,6 @@ project:
   root_packages: [spotifyify]
   test_roots: [tests]
   exclude:
-    build/**: Local build and release smoke-test output.
-    dist/**: Built distributions.
     examples/**: Examples are consumer applications outside the library architecture.
     tools/**: Maintainer scripts that verify the pinned schema; they are not shipped.
 
@@ -83,7 +81,6 @@ architecture:
 tests:
   layout: mirror
   mirror_suffixes: true
-  mirror_exclude: [tests/test_mcp_example.py]
 
 style:
   errors: {base: spotifyify.exceptions.SpotifyError, allow: [TypeError, ValueError]}
@@ -91,18 +88,22 @@ style:
   discriminator_name: type
 
 docs:
+  allow:
+    extend:
+      - docs/authorization.md
+      - docs/migration-0.9.md
+      - docs/models.md
+      - docs/releasing.md
+      - docs/retries.md
   markdown: [README.md, docs/*.md]
-  budgets:
-    README.md: 2400
+  prose_budgets:
+    "**/README.md": 1590
     docs/*.md: 800
 
 ignore:
-  - rule: typing/untyped-dict-field
-    paths: [spotifyify/models/playlists.py, spotifyify/models/tracks.py]
-    reason: >-
-      Spotify's OpenAPI schema leaves linked_from untyped, and a playlist projection
-      holds only the item fields that the caller selected. JsonValue would make type
-      checkers reject nested lookups in code that uses the published fields.
+  - rule: tests/misplaced-test
+    paths: [tests/test_mcp_example.py]
+    reason: It starts examples/mcp/mcp_server.py, which has no module in the package to mirror.
   - rule: architecture/import-cycle
     paths: [spotifyify/models/**]
     reason: >-
@@ -120,7 +121,5 @@ ignore:
     reason: spotifyify.exceptions is a published import path.
 
 rules:
-  docs/excess-paragraph-words: {max: 60}
   docs/missing-document-budget: on
   layout/forbidden-nested-class: on
-  layout/misplaced-local-helper: on

@@ -138,6 +138,7 @@ class Track(SpotifyModel):
         None,
         description="Part of the response when [Track Relinking](/documentation/web-api/concepts/track-relinking) is applied. If `true`, the track is playable in the given market. Otherwise `false`.\n",
     )
+    # smelt: ignore[typing/untyped-dict-field] -- Spotify's schema leaves it untyped, and JsonValue would reject nested lookups
     linked_from: dict[str, Any] | None = Field(
         None,
         deprecated=True,
@@ -162,7 +163,7 @@ class Track(SpotifyModel):
         None,
         description="The number of the track. If an album has several discs, the track number is the number on the specified disc.\n",
     )
-    # smelt: ignore-next[modeling/prefer-str-enum-discriminator] -- the wire value "track" is the public field value
+    # smelt: ignore[modeling/prefer-str-enum-discriminator] -- the wire value "track" is the public field value
     type: Literal["track"] = Field(..., description='The object type: "track".\n')
     uri: str | None = Field(
         None,

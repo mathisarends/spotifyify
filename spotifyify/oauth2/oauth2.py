@@ -35,7 +35,7 @@ class SpotifyOAuth:
         self,
         credentials: SpotifyCredentials,
         cache_handler: CacheHandler | None = None,
-        # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
+        # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
         timeout: float = 10.0,
         *,
         transport: httpx2.AsyncBaseTransport | None = None,
@@ -313,7 +313,7 @@ class SpotifyOAuth:
         return " ".join(normalize_scopes(scope)) or None
 
 
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+# smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
 SpotifyifyOAuth = SpotifyOAuth
 
 

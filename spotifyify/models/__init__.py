@@ -275,9 +275,9 @@ for _model in list(globals().values()):
     ):
         _model.model_rebuild(_types_namespace=globals())
 
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+# smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
 PlaylistTrack = PlaylistItem
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+# smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
 PagingPlaylistTrack = PagingPlaylistItem
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+# smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
 PlaylistTracksRef = PlaylistItemsRef

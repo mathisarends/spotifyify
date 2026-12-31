@@ -34,7 +34,7 @@ class SpotifyAPIClient:
         scopes: Iterable[str] | str | None,
         *,
         base_url: str,
-        # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
+        # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
         timeout: float = 10.0,
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
@@ -258,7 +258,7 @@ class SpotifyAPIClient:
         )
 
 
-# smelt: ignore-next[idioms/redundant-name-alias] -- 0.9 compatibility name
+# smelt: ignore[idioms/redundant-name-alias] -- 0.9 compatibility name
 SpotifyClient = SpotifyAPIClient
 
 

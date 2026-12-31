@@ -43,7 +43,7 @@ class SpotifyClient:
         credentials: SpotifyCredentials | None = None,
         scopes: Iterable[SpotifyScope | str] | str | None = None,
         cache_handler: CacheHandler | None = None,
-        # smelt: ignore-next[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
+        # smelt: ignore[modeling/implicit-duration-unit] -- 0.9 keyword, seconds
         timeout: float = 10.0,
         max_retries: int = 3,
         retry_backoff_seconds: float = 1.0,
