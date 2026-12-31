@@ -90,6 +90,7 @@ style:
 docs:
   allow:
     extend:
+      - docs/api.md
       - docs/authorization.md
       - docs/migration-0.9.md
       - docs/models.md
@@ -97,7 +98,6 @@ docs:
       - docs/retries.md
   markdown: [README.md, docs/*.md]
   prose_budgets:
-    "**/README.md": 1590
     docs/*.md: 800
 
 ignore:
