@@ -121,6 +121,7 @@ from spotifyify.models import (
     VolumePercent,
 )
 
+# smelt: ignore[api/misplaced-dunder-all] -- 0.9 import path, re-exports the models
 __all__ = [
     "Album",
     "AlbumBase",

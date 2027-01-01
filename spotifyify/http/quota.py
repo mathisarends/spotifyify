@@ -3,7 +3,7 @@ import math
 from collections.abc import Callable
 from typing import NamedTuple, Protocol
 
-from spotifyify.exceptions import SpotifyQuotaExceededError, SpotifyQuotaStoreError
+from spotifyify.errors import SpotifyQuotaExceededError, SpotifyQuotaStoreError
 from spotifyify.http.clock import Clock
 
 logger: logging.Logger = logging.getLogger(__name__)

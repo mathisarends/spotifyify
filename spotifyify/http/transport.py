@@ -7,7 +7,7 @@ from typing import Self
 import httpx2
 
 from spotifyify.auth import RequestAuth
-from spotifyify.exceptions import (
+from spotifyify.errors import (
     SpotifyAuthError,
     SpotifyQuotaStoreError,
     SpotifyRateLimitError,

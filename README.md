@@ -99,7 +99,7 @@ reorder. See
 ## Development
 
 ```bash
-uv sync --frozen --group dev --group schema --group examples
+uv sync --frozen --group dev --group schema
 uv run prek install
 uv run prek run --all-files
 uv run pytest

@@ -4,7 +4,7 @@ from spotifyify.auth import AccessTokenProvider, RefreshingTokenProvider
 from spotifyify.client import SpotifyAPIClient
 from spotifyify.config import ApiMode
 from spotifyify.credentials import SpotifyCredentials
-from spotifyify.exceptions import (
+from spotifyify.errors import (
     SpotifyAPIError,
     SpotifyAuthError,
     SpotifyBatchError,

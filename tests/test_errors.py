@@ -9,7 +9,7 @@ from spotifyify import (
 )
 
 
-class TestExceptions(unittest.TestCase):
+class TestErrors(unittest.TestCase):
     def test_hierarchy(self):
         self.assertTrue(issubclass(SpotifyAPIError, SpotifyifyError))
         self.assertTrue(issubclass(SpotifyRateLimitError, SpotifyAPIError))

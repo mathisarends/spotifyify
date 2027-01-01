@@ -2,8 +2,8 @@
 
 Write code in the style of its neighbors.
 
-- Keep the layers in `smelt.yml`. Only the modules listed there under
-  `third_party` import httpx2. Tests use `httpx2.MockTransport` through `transport=`.
+- Resource namespaces send requests through `SpotifyAPIClient`, never through httpx2.
+  Tests use `httpx2.MockTransport` through `transport=`.
 - Models in `spotifyify/models` keep the wire names of Spotify's OpenAPI schema;
   see `docs/models.md`.
 - Keep the public names and import paths that `docs/migration-0.9.md` promises.
@@ -13,7 +13,7 @@ Write code in the style of its neighbors.
 - Name tests of one topic `test_<module>_<topic>.py`.
 - Document behaviour for users in `README.md` or `docs/`, and user-visible changes
   in `CHANGELOG.md` under `Unreleased`.
-- Never edit `.smelt/base.yml`, relax `smelt.yml` or record debt to pass a check.
+- Never edit `.smelt/style.yml`, relax `smelt.yml` or record debt to pass a check.
 - Give every `noqa`, `type: ignore` and `# smelt: ignore[family/rule-name] -- reason`
   a true reason.
 

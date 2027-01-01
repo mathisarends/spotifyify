@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlparse
 
-from spotifyify.exceptions import SpotifyAuthError
+from spotifyify.errors import SpotifyAuthError
 from spotifyify.validation import is_loopback_host
 
 _REQUEST_READ_TIMEOUT_SECONDS = 5

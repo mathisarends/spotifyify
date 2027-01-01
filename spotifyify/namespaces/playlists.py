@@ -6,7 +6,7 @@ from typing import Any, Protocol, overload
 
 from spotifyify.batching import chunks
 from spotifyify.client import SpotifyAPIClient
-from spotifyify.exceptions import SpotifyBatchError, SpotifyError, SpotifyResponseError
+from spotifyify.errors import SpotifyBatchError, SpotifyError, SpotifyResponseError
 from spotifyify.http import list_response, object_response, validate_model
 from spotifyify.models import (
     Image,

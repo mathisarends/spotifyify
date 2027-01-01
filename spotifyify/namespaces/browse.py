@@ -1,6 +1,6 @@
 from collections.abc import AsyncIterator
 
-from spotifyify.exceptions import SpotifyResponseError
+from spotifyify.errors import SpotifyResponseError
 from spotifyify.http import list_response, object_response, validate_model
 from spotifyify.models import Category, Paging
 from spotifyify.namespaces.base import Resource
