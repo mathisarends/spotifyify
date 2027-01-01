@@ -3,7 +3,7 @@ from typing import Any, Literal
 
 from spotifyify.client import SpotifyAPIClient
 from spotifyify.config import SEARCH_WINDOW
-from spotifyify.exceptions import SpotifyResponseError
+from spotifyify.errors import SpotifyResponseError
 from spotifyify.http import validate_model
 from spotifyify.models import SearchResults, SearchType
 from spotifyify.validation import (

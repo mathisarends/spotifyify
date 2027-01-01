@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from spotifyify.exceptions import SpotifyResponseError
+from spotifyify.errors import SpotifyResponseError
 from spotifyify.models import CursorPaging, Paging
 from spotifyify.validation import page as validate_page
 

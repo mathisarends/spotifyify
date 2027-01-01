@@ -40,20 +40,14 @@ rules:
   layout/import-style-convention: {style: absolute}
   modeling/discriminator-name-convention: {name: type}
   modeling/duplicate-str-enum: on
-  modeling/prefer-domain-exception: {base: spotifyify.exceptions.SpotifyError, allow: [TypeError, ValueError]}
+  modeling/prefer-domain-exception: {base: spotifyify.errors.SpotifyError, allow: [TypeError, ValueError]}
   typing/prefer-type-statement: on
   visibility/foreign-private-access: on
 
 ignore:
-  - rule: tests/misplaced-test
-    paths: [tests/test_mcp_example.py]
-    reason: It starts examples/mcp/mcp_server.py, which has no module in the package to mirror.
   - rule: modeling/forbidden-class-affix
     paths: [spotifyify/models/albums.py, spotifyify/models/audiobooks.py, spotifyify/models/episodes.py, spotifyify/models/shows.py]
     reason: AlbumBase, ShowBase and the other base models keep the component names of Spotify's OpenAPI schema.
   - rule: modeling/implicit-duration-unit
     paths: [spotifyify/models/audio.py]
     reason: The duration fields of the audio analysis keep Spotify's wire names.
-  - rule: modeling/prefer-error-name
-    paths: [spotifyify/exceptions.py]
-    reason: spotifyify.exceptions is a published import path.

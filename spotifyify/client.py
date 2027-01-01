@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from spotifyify.auth import AccessTokenProvider, RequestAuth
 from spotifyify.config import ApiMode
-from spotifyify.exceptions import SpotifyClientClosedError
+from spotifyify.errors import SpotifyClientClosedError
 from spotifyify.http import (
     HttpMethod,
     HttpRequest,

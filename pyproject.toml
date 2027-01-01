@@ -28,9 +28,6 @@ dev = [
     "ruff>=0.17.8,<0.18",
     "smelt-cli==0.43.0",
 ]
-examples = [
-    "mcp>=2,<3",
-]
 
 [build-system]
 requires = ["setuptools>=75.0"]

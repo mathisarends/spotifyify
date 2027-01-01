@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from spotifyify.batching import bounded_map, chunks
 from spotifyify.client import SpotifyAPIClient
 from spotifyify.config import SEARCH_WINDOW
-from spotifyify.exceptions import (
+from spotifyify.errors import (
     SpotifyBatchError,
     SpotifyError,
     SpotifyResponseError,

@@ -33,16 +33,3 @@ episodes need a market when no user country is available.
 | Shows and episodes | [`shows/browse_show.py`](./shows/browse_show.py), [`episodes/search_episodes.py`](./episodes/search_episodes.py) |
 | Users | [`users/profile.py`](./users/profile.py) |
 | Retries | [`retries.py`](./retries.py) |
-| MCP | [`mcp/mcp_server.py`](./mcp/mcp_server.py) |
-
-## MCP server
-
-The standalone stdio example uses its declared optional dependency group:
-
-```bash
-uv run --group examples python examples/mcp/mcp_server.py
-```
-
-Configure that command in an MCP host with this repository as its working
-directory. It exposes search and playback tools and shares one SpotifyClient for
-the server lifespan. Playback requires the user authorization described above.

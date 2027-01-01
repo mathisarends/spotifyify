@@ -3,7 +3,7 @@ import inspect
 import logging
 from collections.abc import Awaitable, Callable
 
-from spotifyify.exceptions import retry_time
+from spotifyify.errors import retry_time
 from spotifyify.http.context import RequestContext
 from spotifyify.http.retry import (
     HttpMethod,

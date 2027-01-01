@@ -16,7 +16,7 @@ Review changes since the previous tag, currently `v0.8.0`, together with
 For a future version, update `pyproject.toml` and run `uv lock` before validation.
 
 ```bash
-uv sync --frozen --group dev --group schema --group examples
+uv sync --frozen --group dev --group schema
 uv run --no-sync prek run --all-files
 uv run --no-sync python tools/generate_models.py --verify-only
 uv run --no-sync pytest -q

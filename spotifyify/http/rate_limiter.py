@@ -5,7 +5,7 @@ import math
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from spotifyify.exceptions import SpotifyRateLimitError
+from spotifyify.errors import SpotifyRateLimitError
 from spotifyify.http.clock import Clock
 from spotifyify.http.quota import QuotaGate, QuotaStore
 from spotifyify.validation import integer

@@ -5,7 +5,7 @@ from typing import Any, Self
 import httpx2
 from pydantic import BaseModel, JsonValue, ValidationError
 
-from spotifyify.exceptions import (
+from spotifyify.errors import (
     SpotifyAPIError,
     SpotifyQuotaExceededError,
     SpotifyRateLimitError,

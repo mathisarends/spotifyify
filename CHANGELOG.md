@@ -7,6 +7,12 @@
 - `SpotifyAPIError` and `SpotifyRateLimitError` no longer accept `details=None`.
   Omit the argument instead. They accept any mapping and copy it, and
   `error.details` is still a `dict`.
+- `spotifyify.exceptions` is now `spotifyify.errors`. Imports of the error classes
+  from `spotifyify` keep working.
+
+### Removed
+
+- The MCP server example and its `examples` dependency group.
 
 ### Fixed
 

@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from spotifyify.cache_handler import CacheHandler, MemoryCacheHandler
 from spotifyify.credentials import SpotifyCredentials
-from spotifyify.exceptions import (
+from spotifyify.errors import (
     SpotifyAPIError,
     SpotifyAuthError,
     SpotifyResponseError,
