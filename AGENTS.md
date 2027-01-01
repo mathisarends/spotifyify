@@ -2,8 +2,8 @@
 
 Write code in the style of its neighbors.
 
-- Keep the layers in `smelt.yml`. Only the modules listed there under
-  `third_party` import httpx2. Tests use `httpx2.MockTransport` through `transport=`.
+- Resource namespaces send requests through `SpotifyAPIClient`, never through httpx2.
+  Tests use `httpx2.MockTransport` through `transport=`.
 - Models in `spotifyify/models` keep the wire names of Spotify's OpenAPI schema;
   see `docs/models.md`.
 - Keep the public names and import paths that `docs/migration-0.9.md` promises.

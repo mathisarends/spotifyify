@@ -84,13 +84,11 @@
   `spotifyify.models.common` is now `spotifyify.models.primitives`. Unused
   batching helpers were removed. Public imports from `spotifyify`,
   `spotifyify.models` and `spotifyify.schemas` are unchanged.
-- [Smelt](https://github.com/mathisarends/smelt) 0.43.0 enforces the layers,
-  package APIs and conventions in `smelt.yml`, which extends the Smelt House
-  Style in `.smelt/style.yml`. prek runs Ruff, Pyright and Smelt as separate hooks
-  from `uv.lock` in the commit hook and in CI.
-  Smelt also keeps word budgets for `README.md` and `docs/`. It also reports
-  duplicate enums and `Annotated` types, mutually exclusive flags, mutable fields
-  on frozen models and discriminators not named `type`.
+- [Smelt](https://github.com/mathisarends/smelt) 0.43.0 enforces the Smelt House
+  Style in `.smelt/style.yml`. `smelt.yml` adds the choices of this project,
+  rejects import cycles and access to private names of other modules, and keeps
+  word budgets for `README.md` and `docs/`. prek runs Ruff, Pyright and Smelt as
+  separate hooks from `uv.lock` in the commit hook and in CI.
 - `spotifyify.http.retry` replaces the `retry_event`, `retry_policy` and
   `retry_context` modules. Import `RetryPolicy`, `RetryEvent`, `OnRetryHook` and
   `HttpMethod` from `spotifyify.http`, which still exports them. The unused
