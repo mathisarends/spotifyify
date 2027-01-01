@@ -1,10 +1,10 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
-version: 5
-extends: [.smelt/base.yml]
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.43.0/docs/schema/smelt.schema.json
+version: 6
+extends: [.smelt/style.yml]
 
 project:
-  source_roots: [.]
   root_packages: [spotifyify]
+  source_roots: [.]
   test_roots: [tests]
   exclude:
     examples/**: Examples are consumer applications outside the library architecture.
@@ -77,39 +77,56 @@ architecture:
     spotifyify.http.response: [httpx2]
     spotifyify.http.retry: [httpx2]
     spotifyify.oauth2.oauth2: [httpx2]
+  import_graph: {cycles: [modules]}
 
 tests:
   layout: mirror
   mirror_suffixes: true
 
-style:
-  errors: {base: spotifyify.exceptions.SpotifyError, allow: [TypeError, ValueError]}
-  imports: {style: absolute}
-  discriminator_name: type
-
 docs:
   allow:
-    extend:
-      - docs/api.md
-      - docs/authorization.md
-      - docs/migration-0.9.md
-      - docs/models.md
-      - docs/releasing.md
-      - docs/retries.md
+    - README.md
+    - AGENTS.md
+    - CHANGELOG.md
+    - docs/api.md
+    - docs/authorization.md
+    - docs/migration-0.9.md
+    - docs/models.md
+    - docs/releasing.md
+    - docs/retries.md
+    - examples/README.md
+    - "**/SKILL.md"
   markdown: [README.md, docs/*.md]
-  prose_budgets:
-    docs/*.md: 800
+  prose_budgets: {"**/README.md": 400, AGENTS.md: 150, docs/*.md: 800}
+
+rules:
+  api/excess-package-import-paths: on
+  api/foreign-reexport: on
+  api/missing-facade-export: on
+  api/reexport-only-module: on
+  architecture/import-cycle: on
+  architecture/unclassified-module: on
+  architecture/uncovered-source: on
+  complexity/inline-constructor-receiver: on
+  docs/excess-instruction-words: {max: 250}
+  docs/missing-document-budget: on
+  layout/import-style-convention: {style: absolute}
+  modeling/discriminator-name-convention: {name: type}
+  modeling/duplicate-str-enum: on
+  modeling/prefer-domain-exception: {base: spotifyify.exceptions.SpotifyError, allow: [TypeError, ValueError]}
+  typing/prefer-type-statement: on
+  visibility/foreign-private-access: on
 
 ignore:
-  - rule: tests/misplaced-test
-    paths: [tests/test_mcp_example.py]
-    reason: It starts examples/mcp/mcp_server.py, which has no module in the package to mirror.
   - rule: architecture/import-cycle
     paths: [spotifyify/models/**]
     reason: >-
       Spotify resources reference each other: albums list their tracks and tracks
       name their album. The models import each other only for type checking and
       spotifyify.models resolves the references with model_rebuild.
+  - rule: tests/misplaced-test
+    paths: [tests/test_mcp_example.py]
+    reason: It starts examples/mcp/mcp_server.py, which has no module in the package to mirror.
   - rule: modeling/forbidden-class-affix
     paths: [spotifyify/models/albums.py, spotifyify/models/audiobooks.py, spotifyify/models/episodes.py, spotifyify/models/shows.py]
     reason: AlbumBase, ShowBase and the other base models keep the component names of Spotify's OpenAPI schema.
@@ -119,7 +136,3 @@ ignore:
   - rule: modeling/prefer-error-name
     paths: [spotifyify/exceptions.py]
     reason: spotifyify.exceptions is a published import path.
-
-rules:
-  docs/missing-document-budget: on
-  layout/forbidden-nested-class: on

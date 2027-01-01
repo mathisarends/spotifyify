@@ -13,7 +13,7 @@ Write code in the style of its neighbors.
 - Name tests of one topic `test_<module>_<topic>.py`.
 - Document behaviour for users in `README.md` or `docs/`, and user-visible changes
   in `CHANGELOG.md` under `Unreleased`.
-- Never edit `.smelt/base.yml`, relax `smelt.yml` or record debt to pass a check.
+- Never edit `.smelt/style.yml`, relax `smelt.yml` or record debt to pass a check.
 - Give every `noqa`, `type: ignore` and `# smelt: ignore[family/rule-name] -- reason`
   a true reason.
 
